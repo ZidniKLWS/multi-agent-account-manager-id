@@ -271,7 +271,7 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     separator.translatesAutoresizingMaskIntoConstraints = false
     headerView.addSubview(separator)
 
-    backButton.setTitle("← 返回", for: .normal)
+    backButton.setTitle("← Back", for: .normal)
     backButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .medium)
     backButton.addTarget(self, action: #selector(handleBackTapped), for: .touchUpInside)
     backButton.translatesAutoresizingMaskIntoConstraints = false
@@ -288,7 +288,7 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     spinner.translatesAutoresizingMaskIntoConstraints = false
     headerView.addSubview(spinner)
 
-    reloadButton.setTitle("刷新", for: .normal)
+    reloadButton.setTitle("Refresh", for: .normal)
     reloadButton.titleLabel?.font = .systemFont(ofSize: 14, weight: .medium)
     reloadButton.addTarget(self, action: #selector(handleReloadTapped), for: .touchUpInside)
     reloadButton.translatesAutoresizingMaskIntoConstraints = false
@@ -312,7 +312,7 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     popupDomainLabel.translatesAutoresizingMaskIntoConstraints = false
     popupHeader.addSubview(popupDomainLabel)
 
-    popupCloseButton.setTitle("关闭弹窗", for: .normal)
+    popupCloseButton.setTitle("Close Popup", for: .normal)
     popupCloseButton.titleLabel?.font = .systemFont(ofSize: 14, weight: .medium)
     popupCloseButton.addTarget(self, action: #selector(handleClosePopupTapped), for: .touchUpInside)
     popupCloseButton.translatesAutoresizingMaskIntoConstraints = false
@@ -390,7 +390,7 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     mainWebView = nil
 
     guard #available(iOS 17.0, *), let uuid = UUID(uuidString: spec.uuid) else {
-      AccountSessionCoordinator.shared.emitSessionFailed(spec: spec, reason: "iOS 多资料隔离初始化失败")
+      AccountSessionCoordinator.shared.emitSessionFailed(spec: spec, reason: "Failed to initialize iOS multi-profile isolation")
       dismiss(animated: true)
       return
     }
@@ -519,7 +519,7 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     if AccountSessionCoordinator.shared.isGoogleOAuthHost(url) {
       AccountSessionCoordinator.shared.emitExternalAuthUnavailable(
         spec: currentSpec,
-        reason: "iOS 内置窗口暂不支持 Google OAuth，请使用 Chrome 登录后导入 Cookie"
+        reason: "Google OAuth is not supported in the iOS built-in window; please sign in via Chrome and import cookies"
       )
       decisionHandler(.cancel)
       return
@@ -571,7 +571,7 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     if !committedSent {
       AccountSessionCoordinator.shared.emitSessionFailed(
         spec: currentSpec,
-        reason: "页面加载失败: \(nsErr.localizedDescription)"
+        reason: "Page load failed: \(nsErr.localizedDescription)"
       )
     }
   }
@@ -586,7 +586,7 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
        AccountSessionCoordinator.shared.isGoogleOAuthHost(target) {
       AccountSessionCoordinator.shared.emitExternalAuthUnavailable(
         spec: currentSpec,
-        reason: "iOS 内置窗口暂不支持 Google OAuth，请使用 Chrome 登录后导入 Cookie"
+        reason: "Google OAuth is not supported in the iOS built-in window; please sign in via Chrome and import cookies"
       )
       return nil
     }
@@ -612,7 +612,7 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
       popup.bottomAnchor.constraint(equalTo: popupWebSlot.bottomAnchor),
     ])
     popupWebView = popup
-    popupDomainLabel.text = navigationAction.request.url?.host.map { "🔒 \($0)" } ?? "登录窗口"
+    popupDomainLabel.text = navigationAction.request.url?.host.map { "🔒 \($0)" } ?? "Sign-in Window"
     popupContainer.isHidden = false
     return popup
   }
@@ -767,9 +767,9 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
       const hhmm = pad(d.getHours()) + ':' + pad(d.getMinutes());
       const now = new Date();
       const diffDays = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000);
-      if (diffDays === 0) return '今天 ' + hhmm + ' 重置';
-      if (diffDays === 1) return '明天 ' + hhmm + ' 重置';
-      return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hhmm + ' 重置';
+      if (diffDays === 0) return 'Resets today at ' + hhmm;
+      if (diffDays === 1) return 'Resets tomorrow at ' + hhmm;
+      return 'Resets ' + (d.getMonth() + 1) + '/' + d.getDate() + ' at ' + hhmm;
     };
     const mapHarkSub = (node) => {
       if (!(location.hostname || '').toLowerCase().endsWith('hark.com')) return null;
@@ -787,19 +787,19 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
           const monthlyPct = hasMonthly ? Math.max(0, Math.min(100, Math.round((meters.poolUsed / meters.poolLimit) * 100))) : null;
           if (hasDaily) {
             return {
-              planLabel: shortPlan ? (shortPlan + ' · 每日') : '每日上限',
-              planValue: '已使用 ' + dailyPct + '%',
+              planLabel: shortPlan ? (shortPlan + ' · Daily') : 'Daily limit',
+              planValue: 'Used ' + dailyPct + '%',
               planSubtext: formatHarkReset(meters.dailyResetsAt),
               planUsedPercent: dailyPct,
-              extraLabel: hasMonthly ? '每月上限' : null,
-              extraValue: hasMonthly ? ('已使用 ' + monthlyPct + '%') : null,
+              extraLabel: hasMonthly ? 'Monthly limit' : null,
+              extraValue: hasMonthly ? ('Used ' + monthlyPct + '%') : null,
               extraSubtext: hasMonthly ? formatHarkReset(meters.poolResetsAt) : null,
               extraUsedPercent: monthlyPct
             };
           }
           return {
-            planLabel: shortPlan ? (shortPlan + ' · 每月') : '每月上限',
-            planValue: '已使用 ' + monthlyPct + '%',
+            planLabel: shortPlan ? (shortPlan + ' · Monthly') : 'Monthly limit',
+            planValue: 'Used ' + monthlyPct + '%',
             planSubtext: formatHarkReset(meters.poolResetsAt),
             planUsedPercent: monthlyPct,
             extraLabel: null, extraValue: null, extraSubtext: null, extraUsedPercent: null
@@ -818,7 +818,7 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
       if (!('state' in u) && !('percentUsed' in u) && !('percent_used' in u) && !('quotaStatus' in u) && !('quota_status' in u)) return null;
       const subType = s.subscriptionType || s.subscription_type || '';
       const tierName = (s.tier && typeof s.tier.name === 'string' && s.tier.name.trim()) || '';
-      const planLabel = (typeof s.usageRowLabel === 'string' && s.usageRowLabel.trim()) || (typeof s.usage_row_label === 'string' && s.usage_row_label.trim()) || tierName || (subType === 'PAID' ? '订阅版' : subType === 'FREE' ? '免费版' : '基础额度');
+      const planLabel = (typeof s.usageRowLabel === 'string' && s.usageRowLabel.trim()) || (typeof s.usage_row_label === 'string' && s.usage_row_label.trim()) || tierName || (subType === 'PAID' ? 'Pro' : subType === 'FREE' ? 'Free' : 'Base quota');
       const rawPct = typeof u.percentUsed === 'number' ? u.percentUsed : u.percent_used;
       const qStatus = u.quotaStatus || u.quota_status || '';
       let planUsedPercent = null;
@@ -828,19 +828,19 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
         planUsedPercent = 100;
       }
       const rawVal = (typeof s.usageRowValueLabel === 'string' && s.usageRowValueLabel.trim()) || (typeof s.usage_row_value_label === 'string' && s.usage_row_value_label.trim()) || '';
-      const planValue = rawVal || (u.state === 'UNLIMITED' ? '无限额度' : planUsedPercent !== null ? ('已使用 ' + planUsedPercent + '%') : qStatus === 'DEPLETED' ? '已用尽' : '额度充足');
+      const planValue = rawVal || (u.state === 'UNLIMITED' ? 'Unlimited' : planUsedPercent !== null ? ('Used ' + planUsedPercent + '%') : qStatus === 'DEPLETED' ? 'Exhausted' : 'Sufficient quota');
       let planSubtext = (typeof s.statusSubtitle === 'string' && s.statusSubtitle.trim()) || (typeof s.status_subtitle === 'string' && s.status_subtitle.trim()) || null;
       const topupVal = (typeof s.topupRowValueLabel === 'string' && s.topupRowValueLabel.trim()) || (typeof s.topup_row_value_label === 'string' && s.topup_row_value_label.trim()) || '';
       const topupBal = typeof s.topupBalance === 'number' ? s.topupBalance : s.topup_balance;
       const topupTot = typeof s.topupTotal === 'number' ? s.topupTotal : s.topup_total;
       let extraLabel = null, extraValue = null, extraSubtext = null, extraUsedPercent = null;
       if (topupVal || (typeof topupTot === 'number' && topupTot > 0)) {
-        extraLabel = (typeof s.topupRowLabel === 'string' && s.topupRowLabel.trim()) || '额外的使用额度';
+        extraLabel = (typeof s.topupRowLabel === 'string' && s.topupRowLabel.trim()) || 'Extra usage quota';
         if (typeof topupTot === 'number' && topupTot > 0 && typeof topupBal === 'number') {
           extraUsedPercent = Math.max(0, Math.min(100, Math.round(((topupTot - topupBal) / topupTot) * 100)));
         }
-        extraValue = topupVal || (extraUsedPercent !== null ? ('已使用 ' + extraUsedPercent + '%') : null);
-        extraSubtext = '从不过期';
+        extraValue = topupVal || (extraUsedPercent !== null ? ('Used ' + extraUsedPercent + '%') : null);
+        extraSubtext = 'Never expires';
       }
       return { planLabel, planValue, planSubtext, planUsedPercent, extraLabel, extraValue, extraSubtext, extraUsedPercent };
     };
@@ -961,7 +961,7 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     const isMetaCenter = host === 'accountscenter.meta.com';
     const isPrimary = host === 'muse.ai' || host.endsWith('.muse.ai') || host === 'app.hark.com' || host.endsWith('.hark.com');
     const isExtLogin = host === 'meta.com' || host.endsWith('.meta.com') || host === 'facebook.com' || host.endsWith('.facebook.com') || host === 'appleid.apple.com';
-    const loginInputs = document.querySelectorAll('input[type="email"], input[type="password"], input[type="tel"], input[autocomplete="one-time-code"], input[autocomplete*="email" i], input[inputmode="email"], input[inputmode="numeric"], input[name*="email" i], input[name*="phone" i], input[name*="code" i], input[name*="otp" i], input[id*="email" i], input[id*="code" i], input[id*="otp" i], input[maxlength="1"], input[maxlength="6"], input[placeholder*="邮箱"], input[placeholder*="手机"], input[placeholder*="验证码"], input[placeholder*="email" i], input[placeholder*="phone" i], input[placeholder*="code" i], input[aria-label*="邮箱"], input[aria-label*="验证码"], input[aria-label*="email" i], input[aria-label*="code" i]');
+    const loginInputs = document.querySelectorAll('input[type="email"], input[type="password"], input[type="tel"], input[autocomplete="one-time-code"], input[autocomplete*="email" i], input[inputmode="email"], input[inputmode="numeric"], input[name*="email" i], input[name*="phone" i], input[name*="code" i], input[name*="otp" i], input[id*="email" i], input[id*="code" i], input[id*="otp" i], input[maxlength="1"], input[maxlength="6"], input[placeholder*="email" i], input[placeholder*="phone" i], input[placeholder*="code" i], input[aria-label*="email" i], input[aria-label*="code" i]');
     const hasLoginInput = Array.from(loginInputs).some((i) => !i.disabled && !i.readOnly && i.getBoundingClientRect().width > 20);
     const activeEl = document.activeElement;
     const hasFocusedInput = Boolean(activeEl && activeEl.tagName === 'INPUT' && !activeEl.disabled && !activeEl.readOnly);
@@ -981,7 +981,7 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     if (!isPrimary || document.readyState !== 'complete') {
       return JSON.stringify({ auth: false, loggedOut: false, staleSession: false, typed, email: '', avatar: '', quotaText: '', quotaPct: null, quotaDetail: null });
     }
-    if (/^\/(login|signin|signup|auth)\b/.test(path) || (!hasComposer && (hasLoginInput || hasFocusedInput)) || (!hasComposer && /登录或创建账户|登录\s*Muse|Log in to Muse|使用其他账户|Use another account|Log in or sign up|Sign in to|登录以继续|通过\s*Google\s*继续|Continue with Google|通过\s*Apple\s*继续|Continue with Apple|Continue with email|使用邮箱继续|输入验证码|验证码|verification code|enter the code|Enter code|check your email|检查你的邮箱|手机号或邮箱/i.test(bodyText))) {
+    if (/^\/(login|signin|signup|auth)\b/.test(path) || (!hasComposer && (hasLoginInput || hasFocusedInput)) || (!hasComposer && /Log in to Muse|Use another account|Log in or sign up|Sign in to|Sign in to continue|Log in to continue|Continue with Google|Continue with Apple|Continue with email|verification code|enter the code|Enter code|check your email/i.test(bodyText))) {
       return JSON.stringify({ auth: false, loggedOut: true, staleSession: false, typed, email: '', avatar: '', quotaText: '', quotaPct: null, quotaDetail: null });
     }
     if (!hasComposer && window.__maamAuthCheck && window.__maamAuthCheck.status === 'invalid') {

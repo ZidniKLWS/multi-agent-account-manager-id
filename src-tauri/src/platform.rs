@@ -33,7 +33,7 @@ pub fn current_platform_name() -> &'static str {
 
 #[cfg(desktop)]
 pub fn open_external_browser(url: &str) -> Result<(), String> {
-  open::that_detached(url).map_err(|e| format!("打开系统浏览器失败: {e}"))
+  open::that_detached(url).map_err(|e| format!("Failed to open system browser: {e}"))
 }
 
 pub const SUPPORTS_ACCOUNT_PROXY: bool = cfg!(any(target_os = "macos", windows, target_os = "ios"));
@@ -44,7 +44,7 @@ pub fn parse_account_timezone(raw: &str) -> Result<Option<String>, String> {
     return Ok(None);
   }
   let invalid = || {
-    "时区格式无效，请使用 IANA 时区名称（例如 America/New_York、Asia/Tokyo）".to_string()
+    "Invalid timezone format; use an IANA timezone name (e.g. America/New_York, Asia/Tokyo)".to_string()
   };
   if trimmed.len() > 64
     || !trimmed
@@ -330,9 +330,9 @@ pub fn parse_account_proxy(raw: &str) -> Result<Option<url::Url>, String> {
     return Ok(None);
   }
   if !SUPPORTS_ACCOUNT_PROXY {
-    return Err("当前平台不支持账号代理".to_string());
+    return Err("Account proxy is not supported on this platform".to_string());
   }
-  let invalid = || "请输入无认证的 HTTP CONNECT 代理地址（http://主机:端口）".to_string();
+  let invalid = || "Enter an unauthenticated HTTP CONNECT proxy URL (http://host:port)".to_string();
   if !raw.get(..7).is_some_and(|prefix| prefix.eq_ignore_ascii_case("http://"))
     || raw.bytes().any(|byte| byte.is_ascii_whitespace())
   {
@@ -426,7 +426,7 @@ fn check_windows_proxy_arguments(args: &str, source: &str) -> Result<(), String>
   let mut count = 0;
   let argv = unsafe { CommandLineToArgvW(&command, &mut count) };
   if argv.is_null() {
-    return Err(format!("无法核对 Windows WebView2 启动参数（{source}），已阻止打开账号"));
+    return Err(format!("Unable to verify Windows WebView2 launch args ({source}); blocked opening account"));
   }
   let conflicts = unsafe { std::slice::from_raw_parts(argv, count as usize) }
     .iter()
@@ -445,7 +445,7 @@ fn check_windows_proxy_arguments(args: &str, source: &str) -> Result<(), String>
   unsafe { LocalFree(Some(HLOCAL(argv.cast()))) };
   if conflicts {
     return Err(format!(
-      "Windows WebView2 启动参数（{source}）可能覆盖账号代理，已阻止打开账号"
+      "Windows WebView2 launch args ({source}) may override account proxy; blocked opening account"
     ));
   }
   Ok(())
@@ -474,8 +474,8 @@ fn check_windows_proxy_overrides(app_id: &str) -> Result<(), String> {
     }
   }
 
-  let exe = std::env::current_exe().map_err(|err| format!("无法核对 Windows 应用名称: {err}"))?;
-  let exe_name = exe.file_name().ok_or_else(|| "无法核对 Windows 应用名称".to_string())?;
+  let exe = std::env::current_exe().map_err(|err| format!("Unable to verify Windows executable name: {err}"))?;
+  let exe_name = exe.file_name().ok_or_else(|| "Unable to verify Windows executable name".to_string())?;
   let explicit_id = unsafe { GetCurrentProcessExplicitAppUserModelID() }
     .ok()
     .map(|id| HSTRING::from(webview2_com::take_pwstr(id)));
@@ -502,7 +502,7 @@ fn check_windows_proxy_overrides(app_id: &str) -> Result<(), String> {
       let source = format!("{hive}\\{POLICY_KEY}\\{name}");
       result
         .ok()
-        .map_err(|err| format!("无法核对 Windows WebView2 启动参数（{source}）: {err}"))?;
+        .map_err(|err| format!("Unable to verify Windows WebView2 launch args ({source}): {err}"))?;
       let args = String::from_utf16_lossy(&buffer[..size as usize / size_of::<u16>()]);
       check_windows_proxy_arguments(args.trim_end_matches('\0'), &source)?;
     }
@@ -579,11 +579,11 @@ pub async fn on_windows_navigation_completed(
       });
       let _ = sender.send(result);
     })
-    .map_err(|err| format!("访问 Windows WebView2 失败: {err}"))?;
+    .map_err(|err| format!("Failed to access Windows WebView2: {err}"))?;
   receiver
     .await
-    .map_err(|_| "注册 Windows WebView2 导航事件中断".to_string())?
-    .map_err(|err| format!("注册 Windows WebView2 导航事件失败: {err}"))
+    .map_err(|_| "Registering Windows WebView2 navigation event was interrupted".to_string())?
+    .map_err(|err| format!("Failed to register Windows WebView2 navigation event: {err}"))
 }
 
 #[cfg(target_os = "macos")]
@@ -616,10 +616,10 @@ pub async fn configure_desktop_proxy(
       let result = apply_macos_proxy_to_wkwebview(view, proxy_url.as_ref());
       let _ = sender.send(result);
     })
-    .map_err(|err| format!("访问 macOS WebView 失败: {err}"))?;
+    .map_err(|err| format!("Failed to access macOS WebView: {err}"))?;
   receiver
     .await
-    .map_err(|_| "macOS 账号代理配置中断".to_string())?
+    .map_err(|_| "macOS account proxy configuration interrupted".to_string())?
 }
 
 #[cfg(target_os = "macos")]
@@ -758,7 +758,7 @@ mod macos_nav_delegate {
     view: &WKWebView,
     on_failed: impl Fn() + Send + 'static,
   ) -> Result<(), String> {
-    let mtm = MainThreadMarker::new().ok_or_else(|| "当前不在 macOS 主线程".to_string())?;
+    let mtm = MainThreadMarker::new().ok_or_else(|| "Not on macOS main thread".to_string())?;
     let prev: Option<Retained<AnyObject>> = msg_send![view, navigationDelegate];
     let inner = prev.as_deref().map(Weak::new);
     let allocated = mtm.alloc::<MaamNavigationDelegateProxy>();
@@ -820,10 +820,10 @@ pub async fn on_macos_navigation_failed(
       let result = macos_nav_delegate::attach_macos_nav_failed_delegate(view, on_failed);
       let _ = sender.send(result);
     })
-    .map_err(|err| format!("访问 macOS WebView 失败: {err}"))?;
+    .map_err(|err| format!("Failed to access macOS WebView: {err}"))?;
   receiver
     .await
-    .map_err(|_| "注册 macOS WebView 导航失败回调中断".to_string())?
+    .map_err(|_| "Registering macOS WebView navigation failure callback interrupted".to_string())?
 }
 
 #[cfg(target_os = "macos")]
@@ -844,17 +844,17 @@ fn create_http_connect_proxy(
     fn nw_proxy_config_set_failover_allowed(proxy: *const NSObject, allowed: bool);
   }
 
-  let host = url.host_str().ok_or_else(|| "缺少代理主机".to_string())?;
+  let host = url.host_str().ok_or_else(|| "Missing proxy host".to_string())?;
   let port = url
     .port_or_known_default()
-    .ok_or_else(|| "缺少代理端口".to_string())?;
-  let host = CString::new(host.trim_matches(['[', ']'])).map_err(|_| "代理主机无效".to_string())?;
-  let port = CString::new(port.to_string()).map_err(|_| "代理端口无效".to_string())?;
+    .ok_or_else(|| "Missing proxy port".to_string())?;
+  let host = CString::new(host.trim_matches(['[', ']'])).map_err(|_| "Invalid proxy host".to_string())?;
+  let port = CString::new(port.to_string()).map_err(|_| "Invalid proxy port".to_string())?;
   unsafe {
     let endpoint = Retained::from_raw(nw_endpoint_create_host(host.as_ptr(), port.as_ptr()))
-      .ok_or_else(|| "无法创建代理端点".to_string())?;
+      .ok_or_else(|| "Unable to create proxy endpoint".to_string())?;
     let proxy = Retained::from_raw(nw_proxy_config_create_http_connect(&*endpoint, std::ptr::null()))
-      .ok_or_else(|| "无法创建 HTTP CONNECT 代理配置".to_string())?;
+      .ok_or_else(|| "Unable to create HTTP CONNECT proxy config".to_string())?;
     nw_proxy_config_set_failover_allowed(&*proxy, false);
     Ok(proxy)
   }
@@ -882,20 +882,20 @@ pub fn verify_desktop_profile_binding(
               Ok(())
             } else {
               Err(format!(
-                "WKWebsiteDataStore 标识不匹配（期望 {expected}，实际 {actual}）"
+                "WKWebsiteDataStore identifier mismatch (expected {expected}, got {actual})"
               ))
             }
           }
-          None => Err("WKWebsiteDataStore 未绑定独立 UUID（落入默认资料），已阻止加载".to_string()),
+          None => Err("WKWebsiteDataStore is not bound to an isolated UUID (fell back to default); load blocked".to_string()),
         };
         let _ = tx.send(check);
       });
 
     async move {
-      res.map_err(|e| format!("访问 macOS WebView 失败: {e}"))?;
+      res.map_err(|e| format!("Failed to access macOS WebView: {e}"))?;
       rx
         .await
-        .map_err(|_| "核对 macOS WKWebsiteDataStore 超时或中断".to_string())?
+        .map_err(|_| "Verifying macOS WKWebsiteDataStore timed out or interrupted".to_string())?
     }
   }
 
@@ -915,23 +915,23 @@ pub fn verify_desktop_profile_binding(
           let core = platform_wv
             .controller()
             .CoreWebView2()
-            .map_err(|e| format!("获取 CoreWebView2 失败: {e}"))?;
+            .map_err(|e| format!("Failed to get CoreWebView2: {e}"))?;
           let core2: ICoreWebView2_2 = core
             .cast()
-            .map_err(|e| format!("转换 ICoreWebView2_2 失败: {e}"))?;
+            .map_err(|e| format!("Failed to cast ICoreWebView2_2: {e}"))?;
           let env = core2
             .Environment()
-            .map_err(|e| format!("获取 WebView2 Environment 失败: {e}"))?;
+            .map_err(|e| format!("Failed to get WebView2 Environment: {e}"))?;
           let env7: ICoreWebView2Environment7 = env
             .cast()
-            .map_err(|e| format!("转换 ICoreWebView2Environment7 失败: {e}"))?;
+            .map_err(|e| format!("Failed to cast ICoreWebView2Environment7: {e}"))?;
           let mut raw_folder = windows::core::PWSTR::null();
           env7
             .UserDataFolder(&mut raw_folder)
-            .map_err(|e| format!("读取 WebView2 UserDataFolder 失败: {e}"))?;
+            .map_err(|e| format!("Failed to read WebView2 UserDataFolder: {e}"))?;
           let actual_str = raw_folder
             .to_string()
-            .map_err(|e| format!("解析 UserDataFolder 失败: {e}"))?;
+            .map_err(|e| format!("Failed to parse UserDataFolder: {e}"))?;
           windows::Win32::System::Com::CoTaskMemFree(Some(raw_folder.0 as *const _));
 
           let actual_norm = normalize_win_path(Path::new(&actual_str));
@@ -940,7 +940,7 @@ pub fn verify_desktop_profile_binding(
             Ok(())
           } else {
             Err(format!(
-              "Windows WebView2 实际数据目录被系统配置覆盖（实际: {actual_str}），已阻止打开以防串号"
+              "Windows WebView2 UserDataFolder was overridden (actual: {actual_str}); blocked to prevent session mixing"
             ))
           }
         })();
@@ -948,10 +948,10 @@ pub fn verify_desktop_profile_binding(
       });
 
     async move {
-      res.map_err(|e| format!("访问 Windows WebView2 失败: {e}"))?;
+      res.map_err(|e| format!("Failed to access Windows WebView2: {e}"))?;
       rx
         .await
-        .map_err(|_| "核对 Windows WebView2 数据目录中断".to_string())?
+        .map_err(|_| "Verifying Windows WebView2 UserDataFolder interrupted".to_string())?
     }
   }
 
@@ -983,7 +983,7 @@ pub async fn configure_windows_timezone(
         Ok(core) => core,
         Err(e) => {
           if let Some(sender) = tx_slot.lock().unwrap().take() {
-            let _ = sender.send(Err(format!("获取 CoreWebView2 失败: {e}")));
+            let _ = sender.send(Err(format!("Failed to get CoreWebView2: {e}")));
           }
           return;
         }
@@ -997,7 +997,7 @@ pub async fn configure_windows_timezone(
           let outcome = if err_code.is_ok() {
             Ok(())
           } else {
-            Err(format!("设置 WebView2 时区失败: {err_code:?}"))
+            Err(format!("Failed to set WebView2 timezone: {err_code:?}"))
           };
           if let Some(sender) = tx_cb.lock().unwrap().take() {
             let _ = sender.send(outcome);
@@ -1009,16 +1009,16 @@ pub async fn configure_windows_timezone(
       let params_ptr = PCWSTR(params_w.as_ptr());
       if let Err(e) = core.CallDevToolsProtocolMethod(method_ptr, params_ptr, &handler) {
         if let Some(sender) = tx_slot.lock().unwrap().take() {
-          let _ = sender.send(Err(format!("调用 WebView2 时区接口失败: {e}")));
+          let _ = sender.send(Err(format!("Failed to invoke WebView2 timezone override: {e}")));
         }
       }
     })
-    .map_err(|e| format!("访问 Windows WebView2 失败: {e}"))?;
+    .map_err(|e| format!("Failed to access Windows WebView2: {e}"))?;
 
   match tokio::time::timeout(std::time::Duration::from_secs(3), rx).await {
     Ok(Ok(res)) => res,
-    Ok(Err(_)) => Err("Windows WebView2 时区设置回调中断".to_string()),
-    Err(_) => Err("Windows WebView2 时区设置超时".to_string()),
+    Ok(Err(_)) => Err("Windows WebView2 timezone callback interrupted".to_string()),
+    Err(_) => Err("Windows WebView2 timezone override timed out".to_string()),
   }
 }
 
@@ -1248,18 +1248,18 @@ pub async fn read_macos_cookies_for_url(
   use std::cell::RefCell;
   use std::ptr::NonNull;
 
-  let host = url.host_str().ok_or_else(|| "服务域名无效".to_string())?.to_owned();
+  let host = url.host_str().ok_or_else(|| "Invalid service domain".to_string())?.to_owned();
   let path = url.path().to_owned();
   let (sender, receiver) = tokio::sync::oneshot::channel();
   app
     .run_on_main_thread(move || {
       let identifier = NSString::from_str(&uuid.to_string());
       let Some(identifier) = NSUUID::initWithUUIDString(NSUUID::alloc(), &identifier) else {
-        let _ = sender.send(Err("账号资料标识无效".to_string()));
+        let _ = sender.send(Err("Invalid account profile ID".to_string()));
         return;
       };
       let Some(main_thread) = MainThreadMarker::new() else {
-        let _ = sender.send(Err("读取账号 Cookie 失败".to_string()));
+        let _ = sender.send(Err("Failed to read account cookies".to_string()));
         return;
       };
       let store = unsafe { WKWebsiteDataStore::dataStoreForIdentifier(&identifier, main_thread) };
@@ -1306,8 +1306,8 @@ pub async fn read_macos_cookies_for_url(
       });
       unsafe { store.httpCookieStore().getAllCookies(&callback) };
     })
-    .map_err(|_| "读取账号 Cookie 失败".to_string())?;
-  receiver.await.map_err(|_| "读取账号 Cookie 中断".to_string())?
+    .map_err(|_| "Failed to read account cookies".to_string())?;
+  receiver.await.map_err(|_| "Reading account cookies was interrupted".to_string())?
 }
 
 #[cfg(target_os = "macos")]
@@ -1339,11 +1339,11 @@ pub async fn read_macos_cookie_specs_for_hosts(
     .run_on_main_thread(move || {
       let identifier = NSString::from_str(&uuid.to_string());
       let Some(identifier) = NSUUID::initWithUUIDString(NSUUID::alloc(), &identifier) else {
-        let _ = sender.send(Err("账号资料标识无效".to_string()));
+        let _ = sender.send(Err("Invalid account profile ID".to_string()));
         return;
       };
       let Some(main_thread) = MainThreadMarker::new() else {
-        let _ = sender.send(Err("读取账号 Cookie 失败".to_string()));
+        let _ = sender.send(Err("Failed to read account cookies".to_string()));
         return;
       };
       let store = unsafe { WKWebsiteDataStore::dataStoreForIdentifier(&identifier, main_thread) };
@@ -1399,8 +1399,8 @@ pub async fn read_macos_cookie_specs_for_hosts(
       });
       unsafe { store.httpCookieStore().getAllCookies(&callback) };
     })
-    .map_err(|_| "读取账号 Cookie 失败".to_string())?;
-  receiver.await.map_err(|_| "读取账号 Cookie 中断".to_string())?
+    .map_err(|_| "Failed to read account cookies".to_string())?;
+  receiver.await.map_err(|_| "Reading account cookies was interrupted".to_string())?
 }
 
 #[cfg(any(target_os = "macos", windows))]
@@ -1411,7 +1411,7 @@ pub async fn write_cookie_clipboard(app: &tauri::AppHandle, header: String) -> R
   use arboard::SetExtWindows;
 
   if header.is_empty() {
-    return Err("该账号暂无可复制的 Cookie，请先登录".to_string());
+    return Err("No cookies available to copy for this account; sign in first".to_string());
   }
   let (sender, receiver) = tokio::sync::oneshot::channel();
   app
@@ -1422,10 +1422,10 @@ pub async fn write_cookie_clipboard(app: &tauri::AppHandle, header: String) -> R
         let text = text.exclude_from_cloud().exclude_from_monitoring();
         text.text(header)
       });
-      let _ = sender.send(result.map_err(|_| "无法写入系统剪贴板，请重试".to_string()));
+      let _ = sender.send(result.map_err(|_| "Failed to write to system clipboard; please retry".to_string()));
     })
-    .map_err(|_| "无法写入系统剪贴板，请重试".to_string())?;
-  receiver.await.map_err(|_| "写入系统剪贴板中断".to_string())?
+    .map_err(|_| "Failed to write to system clipboard; please retry".to_string())?;
+  receiver.await.map_err(|_| "Writing to system clipboard was interrupted".to_string())?
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -1538,7 +1538,7 @@ pub fn parse_imported_cookies(
 ) -> Result<Vec<ImportedCookieSpec>, String> {
   let trimmed = raw.trim();
   if trimmed.is_empty() {
-    return Err("请先粘贴要导入的 Cookie 内容".to_string());
+    return Err("Please paste cookie content to import".to_string());
   }
 
   let mut out = Vec::new();
@@ -1546,13 +1546,13 @@ pub fn parse_imported_cookies(
 
   if trimmed.starts_with('[') || trimmed.starts_with('{') {
     let val: serde_json::Value = serde_json::from_str(trimmed)
-      .map_err(|_| "JSON 格式 Cookie 无法解析，请检查是否复制完整".to_string())?;
+      .map_err(|_| "Failed to parse JSON cookies; check that the full JSON was copied".to_string())?;
     let arr = if let Some(list) = val.as_array() {
       list.as_slice()
     } else if let Some(list) = val.get("cookies").and_then(|v| v.as_array()) {
       list.as_slice()
     } else {
-      return Err("JSON Cookie 必须是数组或包含 cookies 数组的对象".to_string());
+      return Err("JSON cookies must be an array or an object containing a cookies array".to_string());
     };
     for item in arr {
       let Some(obj) = item.as_object() else {
@@ -1701,7 +1701,7 @@ pub fn parse_imported_cookies(
   }
 
   if out.is_empty() {
-    return Err("未解析到适用于当前服务的有效 Cookie，请检查粘贴格式或域名".to_string());
+    return Err("No valid cookies found for this service; check pasted format or domain".to_string());
   }
   Ok(out)
 }
@@ -1963,7 +1963,7 @@ pub fn imported_cookie_to_tauri(
     }
   }
   let mut cookie =
-    tauri::webview::Cookie::parse(template).map_err(|_| "Cookie 属性无效".to_string())?;
+    tauri::webview::Cookie::parse(template).map_err(|_| "Invalid cookie attributes".to_string())?;
   cookie.set_name(spec.name.clone());
   cookie.set_value(spec.value.clone());
   Ok(cookie)
@@ -2002,7 +2002,7 @@ pub async fn delete_desktop_profile(
   app_data_dir: &Path,
   uuid_str: &str,
 ) -> Result<(), String> {
-  let parsed = Uuid::parse_str(uuid_str).map_err(|e| format!("非法 UUID: {e}"))?;
+  let parsed = Uuid::parse_str(uuid_str).map_err(|e| format!("Invalid UUID: {e}"))?;
 
   #[cfg(target_os = "macos")]
   {
@@ -2020,14 +2020,14 @@ pub async fn delete_desktop_profile(
         let ns_str = NSString::from_str(&uuid_formatted);
         let Some(ns_uuid) = NSUUID::initWithUUIDString(NSUUID::alloc(), &ns_str) else {
           if let Some(sender) = tx_cell.lock().unwrap().take() {
-            let _ = sender.send(Err("构造 NSUUID 失败".to_string()));
+            let _ = sender.send(Err("Failed to construct NSUUID".to_string()));
           }
           return;
         };
 
         let Some(mtm) = objc2::MainThreadMarker::new() else {
           if let Some(sender) = tx_cell.lock().unwrap().take() {
-            let _ = sender.send(Err("当前不在 macOS 主线程".to_string()));
+            let _ = sender.send(Err("Not on macOS main thread".to_string()));
           }
           return;
         };
@@ -2043,7 +2043,7 @@ pub async fn delete_desktop_profile(
             {
               Ok(())
             } else {
-              Err(format!("移除 WKWebsiteDataStore 失败: {msg}"))
+              Err(format!("Failed to remove WKWebsiteDataStore: {msg}"))
             }
           };
           if let Some(sender) = tx_inner.lock().unwrap().take() {
@@ -2055,11 +2055,11 @@ pub async fn delete_desktop_profile(
           WKWebsiteDataStore::removeDataStoreForIdentifier_completionHandler(&ns_uuid, &block, mtm);
         }
       })
-      .map_err(|e| format!("调度主线程清理 WKWebsiteDataStore 失败: {e}"))?;
+      .map_err(|e| format!("Failed to schedule main-thread cleanup for WKWebsiteDataStore: {e}"))?;
 
     rx
       .await
-      .map_err(|_| "等待 WKWebsiteDataStore 清理完成中断".to_string())?
+      .map_err(|_| "Waiting for WKWebsiteDataStore cleanup interrupted".to_string())?
   }
 
   #[cfg(not(target_os = "macos"))]
@@ -2068,7 +2068,7 @@ pub async fn delete_desktop_profile(
     let profile_dir = app_data_dir.join("profiles").join(uuid_str);
     if profile_dir.exists() {
       std::fs::remove_dir_all(&profile_dir)
-        .map_err(|e| format!("清理资料目录被占用或失败: {e}"))?;
+        .map_err(|e| format!("Profile directory is in use or failed to remove: {e}"))?;
     }
     Ok(())
   }
@@ -2103,11 +2103,11 @@ pub fn reveal_path_in_file_manager(path: &Path) -> Result<(), String> {
         .arg(path)
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("打开访达失败: {e}"))
+        .map_err(|e| format!("Failed to open Finder: {e}"))
     } else if let Some(parent) = path.parent().filter(|p| p.exists()) {
-      open::that_detached(parent).map_err(|e| format!("打开文件夹失败: {e}"))
+      open::that_detached(parent).map_err(|e| format!("Failed to open folder: {e}"))
     } else {
-      Err("文件已被移动或删除".to_string())
+      Err("File was moved or deleted".to_string())
     }
   }
   #[cfg(windows)]
@@ -2121,21 +2121,21 @@ pub fn reveal_path_in_file_manager(path: &Path) -> Result<(), String> {
         .raw_arg(format!("/select,\"{clean}\""))
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("打开资源管理器失败: {e}"))
+        .map_err(|e| format!("Failed to open Explorer: {e}"))
     } else if let Some(parent) = path.parent().filter(|p| p.exists()) {
-      open::that_detached(parent).map_err(|e| format!("打开文件夹失败: {e}"))
+      open::that_detached(parent).map_err(|e| format!("Failed to open folder: {e}"))
     } else {
-      Err("文件已被移动或删除".to_string())
+      Err("File was moved or deleted".to_string())
     }
   }
   #[cfg(all(not(target_os = "macos"), not(windows)))]
   {
     if let Some(target) = path.parent().filter(|p| p.exists()) {
-      open::that_detached(target).map_err(|e| format!("打开文件夹失败: {e}"))
+      open::that_detached(target).map_err(|e| format!("Failed to open folder: {e}"))
     } else if path.exists() {
-      open::that_detached(path).map_err(|e| format!("打开文件失败: {e}"))
+      open::that_detached(path).map_err(|e| format!("Failed to open file: {e}"))
     } else {
-      Err("文件已被移动或删除".to_string())
+      Err("File was moved or deleted".to_string())
     }
   }
 }
@@ -2155,11 +2155,11 @@ pub struct ProxyTestResult {
 pub async fn test_account_proxy(target_url: &str, raw_proxy: &str) -> Result<ProxyTestResult, String> {
   let proxy_opt = parse_account_proxy(raw_proxy)?;
   let parsed_target = url::Url::parse(target_url.trim())
-    .map_err(|_| "目标服务入口地址无效".to_string())?;
+    .map_err(|_| "Invalid target service URL".to_string())?;
   let target_host = parsed_target
     .host_str()
     .filter(|h| !h.is_empty())
-    .ok_or_else(|| "目标服务缺少主机名".to_string())?
+    .ok_or_else(|| "Target service is missing a hostname".to_string())?
     .to_string();
   let used_proxy = proxy_opt.is_some();
 
@@ -2171,13 +2171,13 @@ pub async fn test_account_proxy(target_url: &str, raw_proxy: &str) -> Result<Pro
 
   if let Some(ref proxy_url) = proxy_opt {
     let proxy = reqwest::Proxy::all(proxy_url.as_str())
-      .map_err(|e| format!("构造代理客户端失败: {e}"))?;
+      .map_err(|e| format!("Failed to build proxy client: {e}"))?;
     builder = builder.proxy(proxy);
   }
 
   let client = builder
     .build()
-    .map_err(|e| format!("初始化测速客户端失败: {e}"))?;
+    .map_err(|e| format!("Failed to initialize speed-test client: {e}"))?;
 
   let start = std::time::Instant::now();
   let mut res = client.head(parsed_target.clone()).send().await;
@@ -2191,7 +2191,7 @@ pub async fn test_account_proxy(target_url: &str, raw_proxy: &str) -> Result<Pro
   match res {
     Ok(resp) => {
       let code = resp.status().as_u16();
-      let prefix = if used_proxy { "代理连通" } else { "系统网络连通" };
+      let prefix = if used_proxy { "Proxy reachable" } else { "System network reachable" };
       Ok(ProxyTestResult {
         ok: true,
         latency_ms,
@@ -2203,24 +2203,24 @@ pub async fn test_account_proxy(target_url: &str, raw_proxy: &str) -> Result<Pro
     }
     Err(err) => {
       let reason = if err.is_timeout() {
-        "连接超时".to_string()
+        "Connection timed out".to_string()
       } else if err.is_connect() {
         if used_proxy {
-          "无法连接到代理或代理握手失败".to_string()
+          "Unable to connect to proxy or handshake failed".to_string()
         } else {
-          "无法连接到目标服务器".to_string()
+          "Unable to connect to target server".to_string()
         }
       } else {
-        format!("请求失败: {err}")
+        format!("Request failed: {err}")
       };
-      let prefix = if used_proxy { "代理不可用" } else { "连接失败" };
+      let prefix = if used_proxy { "Proxy unreachable" } else { "Connection failed" };
       Ok(ProxyTestResult {
         ok: false,
         latency_ms,
         status_code: None,
         target_host,
         used_proxy,
-        message: format!("{prefix}（{reason}，耗时 {latency_ms} ms）"),
+        message: format!("{prefix} ({reason}, {latency_ms} ms)"),
       })
     }
   }
@@ -2229,7 +2229,7 @@ pub async fn test_account_proxy(target_url: &str, raw_proxy: &str) -> Result<Pro
 #[cfg(not(desktop))]
 #[allow(dead_code)]
 pub async fn test_account_proxy(_target_url: &str, _raw_proxy: &str) -> Result<ProxyTestResult, String> {
-  Err("当前平台不支持代理测试".to_string())
+  Err("Proxy testing is not supported on this platform".to_string())
 }
 
 #[cfg(mobile)]

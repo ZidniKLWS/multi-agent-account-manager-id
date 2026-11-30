@@ -41,7 +41,7 @@ class QrScannerActivity : AppCompatActivity() {
             if (granted) {
                 startScanner()
             } else {
-                finishWith(null, false, "请在系统设置中允许相机权限后再扫码")
+                finishWith(null, false, "Please allow camera permission in system settings before scanning")
             }
         }
 
@@ -53,7 +53,7 @@ class QrScannerActivity : AppCompatActivity() {
         }
 
         val scanner = DecoratedBarcodeView(this).apply {
-            setStatusText("将另一台设备的同步二维码放入框内")
+            setStatusText("Align the sync QR code from another device inside the frame")
         }
         barcodeView = scanner
         root.addView(
@@ -65,7 +65,7 @@ class QrScannerActivity : AppCompatActivity() {
         )
 
         val cancelBtn = Button(this).apply {
-            text = "取消"
+            text = "Cancel"
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.argb(140, 0, 0, 0))
             setOnClickListener {
@@ -83,7 +83,7 @@ class QrScannerActivity : AppCompatActivity() {
         root.addView(cancelBtn, cancelLp)
 
         val titleView = TextView(this).apply {
-            text = "扫码同步"
+            text = "Scan to Sync"
             setTextColor(Color.WHITE)
             textSize = 17f
         }

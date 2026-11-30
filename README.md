@@ -20,7 +20,8 @@ A cross-platform (macOS / Windows / Android / iOS) multi-account isolation and f
 - **End-to-end encrypted synchronization across all four platforms**:
   - **Direct LAN transfer with QR scanning**: Automatically filters proxy TUN and virtual network adapters and detects the physical LAN IP address. Uses `AES-256-GCM` end-to-end encryption and automatically shuts down after 3 minutes or a maximum of 3 fetches. iOS and Android support one-tap scanning with the native camera to fetch and merge data; no manual copying is required.
   - **Optional Cloudflare zero-knowledge encrypted relay (disabled by default)**: Can be enabled manually when devices are on different networks or a proxy prevents direct LAN connections. The default endpoint is `https://sync.ldjx7.qzz.io`; you can also host your own instance using [`relay-worker/`](relay-worker). Each transfer generates a one-time random 256-bit key locally. The key is included only in the QR code/sync string. No user data is collected; the server temporarily stores ciphertext and cannot decrypt it. Data is destroyed after 3 minutes or immediately after it is fetched.
-  - **`.maam` encrypted backup files**: Export and import account settings, proxies, time zones, group chats, and isolated-container Cookie sessions. On import, data is merged incrementally without deleting existing local data.
+  - **WebDAV End-to-End Encrypted Cloud Sync (v0.2.4+)**: Supports Nextcloud, OwnCloud, Jianguoyun, Alist, and standard WebDAV servers. Files are encrypted locally with `AES-256-GCM` before uploading (with optional proxy exclusion and selective account sync); the remote server stores ciphertext only.
+  - **`.maam` encrypted backup files**: Export and import selected account settings, optional proxies, time zones, group chats, and isolated-container Cookie sessions. On import, data is merged incrementally without deleting existing local data.
 - **Cookie-based sign-in import and email detection (all platforms)**:
   - In the **Add Account** or **Account Settings** dialog, paste a **JSON array**, **Netscape `cookies.txt`**, or an HTTP `Cookie:` request header to import cookies into the account's isolated container (macOS / Windows / Android / iOS).
   - Cookies imported during account creation are validated and written before the page opens, so the account starts in a signed-in state.
@@ -63,14 +64,75 @@ A cross-platform (macOS / Windows / Android / iOS) multi-account isolation and f
    - When devices are on different networks or a proxy prevents direct LAN connections, manually select **Enable Official Website / Cloudflare Encrypted Relay** on the sending device. The built-in endpoint is `https://sync.ldjx7.qzz.io`; you can also enter your own Worker URL.
    - Every sync generates a one-time random 256-bit key locally for `AES-256-GCM` end-to-end encryption. The key is included only in the `#` fragment of the QR code/sync string and is never uploaded to the server. The relay server collects no user data and cannot decrypt the ciphertext. Data is permanently destroyed after the 3-minute expiry or once the fetch limit is reached.
    - To host your own relay, run `npx wrangler deploy` from the `relay-worker/` directory to deploy a Cloudflare Workers + Durable Objects instance.
-3. **`.maam` encrypted backup files**:
-   - Switch to the **Encrypted Backup File** tab, set a password, and export/import a `.maam` encrypted package. During merging, accounts, group chats, and external agents are added incrementally; existing data on the receiving device is not deleted.
+3. **WebDAV Cloud Encrypted Sync (v0.2.4+)**:
+   - Switch to **Settings → Sync → WebDAV**, enter your WebDAV URL (HTTPS required for public servers; HTTP allowed for local LAN), username, and app password, then click **Test Connection**.
+   - Enter a local end-to-end encryption passphrase and click **Encrypt & Upload**; on another device, enter the same passphrase and click **Pull & Merge**. You can also expand **Accounts to sync** to choose specific accounts and decide whether to **Include account proxy settings** (unchecked by default).
+4. **`.maam` encrypted backup files**:
+   - Switch to the **Backup File** tab, set a password, and export/import a `.maam` encrypted package. During merging, accounts, group chats, and external agents are added incrementally; existing data on the receiving device is not deleted.
 
 ### 4. Same-Proxy Keep-alive and Request Frequency Settings (Desktop)
 
 1. Click **Settings** in the lower-left corner. Configure **Keep Only the Current Account Active When Using the Same Proxy** (enabled by default) and **Background Keep-alive / Quota Check Interval (Minutes)** (15 minutes by default; supports `5 / 15 / 30 / Manual Only (0)`).
 2. When multiple Muse accounts share a proxy or use the system default proxy, keeping the default option enabled helps prevent concurrent requests from multiple instances from triggering IP-based rate limits. If each account has a separate outbound proxy, you can disable the isolation option to restore background keep-alive for all accounts.
 3. On iOS / Android, only the current account session is opened at a time and is closed when you leave it. Background keep-alive and scheduled polling are not available on mobile, so no additional configuration is required.
+
+### 5. Configure an Independent Proxy per Account (Windows Clash Verge Example)
+
+If you use a local multi-port proxy client such as **Clash Verge** on Windows, you can bind each MusK account to its own dedicated local HTTP port (`17891–17895`, etc.) so different accounts route through different outbound nodes/IPs without switching the system-wide proxy:
+
+1. **Create per-account inbound listeners and exit groups via Clash Verge Global Extension Script**:
+   - Open **Clash Verge → Profiles (Subscriptions)**, right-click **Global Extension Script** (or go to **Edit Script**), paste the following JavaScript, and save. Make sure **Enable Script** is turned on:
+
+   ```js
+   const BASE_PORT = 17891; // Assign ports 17891..17895 to accounts 1..5
+   const ACCOUNT_COUNT = 5;
+
+   function main(config) {
+     const allNodes = (config.proxies || []).map((p) => p.name);
+     if (!allNodes.length) return config;
+
+     // Exclude non-usable info nodes (Adjust keywords if needed for your provider)
+     const validNodes = allNodes.filter((n) => !/expire|traffic|reset|domain|homepage/i.test(n));
+     const pool = validNodes.length ? validNodes : allNodes;
+
+     config.listeners = config.listeners || [];
+     config["proxy-groups"] = config["proxy-groups"] || [];
+     config.rules = config.rules || [];
+
+     for (let i = 1; i <= ACCOUNT_COUNT; i++) {
+       const port = BASE_PORT + i - 1;
+       const tag = `acct-${i}`;
+       const groupName = `Account ${i} Exit`;
+       const defaultNode = pool[(i - 1) % pool.length];
+       const ordered = [defaultNode, ...pool.filter((n) => n !== defaultNode)];
+
+       // Add dedicated local HTTP/MIXED listener pointing straight to the group
+       config.listeners.push({
+         name: tag,
+         type: "mixed",
+         port,
+         listen: "127.0.0.1",
+         proxy: groupName,
+       });
+
+       // Add a manual SELECT proxy group so you can swap any account's node anytime
+       config["proxy-groups"].push({
+         name: groupName,
+         type: "select",
+         proxies: ordered,
+       });
+
+       config.rules.unshift(`IN-NAME,${tag},${groupName}`);
+     }
+
+     return config;
+   }
+   ```
+
+2. **Bind dedicated local proxy ports inside MusK**:
+   - In **MusK**, open **Account Settings** (the edit icon on each account card), enter `http://127.0.0.1:17891` for Account 1, `http://127.0.0.1:17892` for Account 2, and so on.
+   - Click **Test Proxy** to verify connectivity and latency, then **Save** (or **Create & Open**). You can switch the exit node for each port anytime under Clash Verge's **Proxies** page (`Account 1 Exit`, `Account 2 Exit`, etc.).
+   - Once each account has a separate outbound IP, you can optionally disable **Keep only active account warm per shared proxy** in **Settings → General** so multiple accounts stay warm in parallel.
 
 ---
 
@@ -124,19 +186,19 @@ Visit [GitHub Releases](https://github.com/ldjx7/multi-agent-account-manager/rel
 
 ### macOS Installation Notes
 
-1. **Move the app into the Applications folder**: After opening `account-manager-macos-universal.dmg`, be sure to drag `叠号.app` into `/Applications` before launching it. Do not run the app directly from the mounted DMG image. Otherwise, the app cannot replace itself during an update, and the in-app updater will instead ask you to manually replace it from the extracted directory.
-2. **“叠号 is damaged and can't be opened” or “Unable to verify developer”**:
+1. **Move the app into the Applications folder**: After opening `account-manager-macos-universal.dmg`, be sure to drag `MusK.app` into `/Applications` before launching it. Do not run the app directly from the mounted DMG image. Otherwise, the app cannot replace itself during an update, and the in-app updater will instead ask you to manually replace it from the extracted directory.
+2. **“MusK is damaged and can't be opened” or “Unable to verify developer”**:
    - Because the app is not signed and notarized with a paid Apple Developer certificate, macOS Gatekeeper may attach the `com.apple.quarantine` attribute to browser-downloaded apps, triggering the “damaged” warning.
    - **Method 1 (recommended — remove the quarantine attribute in Terminal)**:
    
      ```bash
-     xattr -rd com.apple.quarantine /Applications/叠号.app
+     xattr -rd com.apple.quarantine /Applications/MusK.app
      ```
 
      If you receive a permissions error, run:
 
      ```bash
-     sudo xattr -rd com.apple.quarantine /Applications/叠号.app
+     sudo xattr -rd com.apple.quarantine /Applications/MusK.app
      ```
 
    - **Method 2 (allow it in System Settings)**: Click **Cancel** once, then open **System Settings → Privacy & Security**. Find the blocked-app notice near the bottom of the page and click **Open Anyway**.
@@ -183,8 +245,8 @@ Visit [GitHub Releases](https://github.com/ldjx7/multi-agent-account-manager/rel
   2. Commit and push a `v*` tag. GitHub Actions will automatically build installers for all four platforms (macOS / Windows / Android / iOS), generate `latest.json`, and create a Release:
 
      ```bash
-     git tag v0.2.0
-     git push origin v0.2.0
+     git tag v0.2.4
+     git push origin v0.2.4
      ```
 
 ---

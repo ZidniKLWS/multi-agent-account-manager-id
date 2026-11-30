@@ -57,7 +57,7 @@ final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputOb
     reticleView.layer.cornerRadius = 16
     view.addSubview(reticleView)
 
-    hintLabel.text = "将另一台设备的同步二维码放入框内"
+    hintLabel.text = "Align the sync QR code from another device inside the frame"
     hintLabel.textColor = .white
     hintLabel.font = .systemFont(ofSize: 14, weight: .medium)
     hintLabel.textAlignment = .center
@@ -65,7 +65,7 @@ final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputOb
     view.addSubview(hintLabel)
 
     let cancelBtn = UIButton(type: .system)
-    cancelBtn.setTitle("取消", for: .normal)
+    cancelBtn.setTitle("Cancel", for: .normal)
     cancelBtn.setTitleColor(.white, for: .normal)
     cancelBtn.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
     cancelBtn.backgroundColor = UIColor.black.withAlphaComponent(0.55)
@@ -75,7 +75,7 @@ final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputOb
     view.addSubview(cancelBtn)
 
     let titleLbl = UILabel()
-    titleLbl.text = "扫码同步"
+    titleLbl.text = "Scan to Sync"
     titleLbl.textColor = .white
     titleLbl.font = .systemFont(ofSize: 17, weight: .semibold)
     titleLbl.translatesAutoresizingMaskIntoConstraints = false
@@ -102,31 +102,31 @@ final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputOb
           if granted {
             self.startCapture()
           } else {
-            self.finish(content: nil, cancelled: false, error: "请在系统设置中允许访问相机后再扫码")
+            self.finish(content: nil, cancelled: false, error: "Please allow camera access in system settings before scanning")
           }
         }
       }
     default:
-      finish(content: nil, cancelled: false, error: "相机权限未开启，请在系统设置中开启后重试")
+      finish(content: nil, cancelled: false, error: "Camera permission is not enabled; please enable it in system settings and try again")
     }
   }
 
   private func startCapture() {
     guard let device = AVCaptureDevice.default(for: .video),
           let input = try? AVCaptureDeviceInput(device: device) else {
-      finish(content: nil, cancelled: false, error: "无法打开设备摄像头")
+      finish(content: nil, cancelled: false, error: "Unable to open device camera")
       return
     }
     let session = AVCaptureSession()
     guard session.canAddInput(input) else {
-      finish(content: nil, cancelled: false, error: "初始化相机输入失败")
+      finish(content: nil, cancelled: false, error: "Failed to initialize camera input")
       return
     }
     session.addInput(input)
 
     let output = AVCaptureMetadataOutput()
     guard session.canAddOutput(output) else {
-      finish(content: nil, cancelled: false, error: "初始化二维码识别失败")
+      finish(content: nil, cancelled: false, error: "Failed to initialize QR code recognizer")
       return
     }
     session.addOutput(output)
