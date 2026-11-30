@@ -112,7 +112,7 @@ public class AccountSessionPlugin: Plugin {
       AccountSessionCoordinator.shared.setEventChannel(args.channel)
       invoke.resolve()
     } catch {
-      invoke.reject("Failed to subscribe to event channel: \(error.localizedDescription)")
+      invoke.reject("订阅事件通道失败: \(error.localizedDescription)")
     }
   }
 
@@ -148,11 +148,11 @@ public class AccountSessionPlugin: Plugin {
         isColdStart: args.isColdStart
       )
       guard #available(iOS 17.0, *) else {
-        invoke.reject("Multi-account isolation requires iOS 17.0 or later")
+        invoke.reject("多账号隔离需要 iOS 17.0 及以上系统")
         return
       }
       guard let parsedUuid = UUID(uuidString: spec.uuid) else {
-        invoke.reject("Invalid account profile UUID")
+        invoke.reject("账号资料 UUID 无效")
         return
       }
 
@@ -160,7 +160,7 @@ public class AccountSessionPlugin: Plugin {
         let proceedOpen = {
           let existing = AccountSessionCoordinator.shared.beginSession(spec)
           guard AccountSessionCoordinator.shared.isCurrent(spec.switchSeq, spec.viewInstanceId) else {
-            invoke.reject("Switch request expired")
+            invoke.reject("切换请求已过期")
             return
           }
           if let vc = existing, vc.presentingViewController != nil || vc.view.window != nil {
@@ -169,7 +169,7 @@ public class AccountSessionPlugin: Plugin {
             return
           }
           guard let hostVC = self.resolvePresenterViewController() else {
-            invoke.reject("Unable to acquire iOS root view controller")
+            invoke.reject("无法获取 iOS 根视图控制器")
             return
           }
           let vc = AccountWebViewController(initialSpec: spec)
@@ -184,7 +184,7 @@ public class AccountSessionPlugin: Plugin {
           WKWebsiteDataStore.fetchAllDataStoreIdentifiers { uuids in
             let found = uuids.contains { $0 == parsedUuid }
             if !found {
-              invoke.reject("Profile for committed account does not exist")
+              invoke.reject("已提交账号的 Profile 不存在")
               return
             }
             proceedOpen()
@@ -194,7 +194,7 @@ public class AccountSessionPlugin: Plugin {
         }
       }
     } catch {
-      invoke.reject("Failed to parse session parameters: \(error.localizedDescription)")
+      invoke.reject("解析会话参数失败: \(error.localizedDescription)")
     }
   }
 
@@ -206,7 +206,7 @@ public class AccountSessionPlugin: Plugin {
         invoke.resolve()
       }
     } catch {
-      invoke.reject("Invalid update title parameters")
+      invoke.reject("更新标题参数无效")
     }
   }
 
@@ -219,7 +219,7 @@ public class AccountSessionPlugin: Plugin {
         invoke.resolve()
       }
     } catch {
-      invoke.reject("Invalid close session parameters")
+      invoke.reject("关闭会话参数无效")
     }
   }
 
@@ -232,12 +232,12 @@ public class AccountSessionPlugin: Plugin {
         return
       }
       guard let parsedUuid = UUID(uuidString: normUuid) else {
-        invoke.reject("Invalid account profile UUID")
+        invoke.reject("账号资料 UUID 无效")
         return
       }
       DispatchQueue.main.async {
         if AccountSessionCoordinator.shared.isUuidActive(normUuid) {
-          invoke.reject("Target profile view has not been destroyed yet")
+          invoke.reject("目标 Profile 视图尚未销毁")
           return
         }
         WKWebsiteDataStore.fetchAllDataStoreIdentifiers { uuids in
@@ -247,7 +247,7 @@ public class AccountSessionPlugin: Plugin {
           }
           WKWebsiteDataStore.remove(forIdentifier: parsedUuid) { err in
             if let err = err {
-              invoke.reject("Failed to delete iOS isolated profile: \(err.localizedDescription)")
+              invoke.reject("删除 iOS 隔离资料失败: \(err.localizedDescription)")
             } else {
               invoke.resolve()
             }
@@ -255,7 +255,7 @@ public class AccountSessionPlugin: Plugin {
         }
       }
     } catch {
-      invoke.reject("Invalid delete profile parameters")
+      invoke.reject("删除资料参数无效")
     }
   }
 
@@ -263,13 +263,13 @@ public class AccountSessionPlugin: Plugin {
     do {
       let args = try invoke.parseArgs(CopyProfileCookieArgs.self)
       guard #available(iOS 17.0, *) else {
-        invoke.reject("Cookie isolation requires iOS 17.0 or later")
+        invoke.reject("Cookie 隔离需要 iOS 17.0 及以上系统")
         return
       }
       guard let parsedUuid = UUID(uuidString: args.uuid),
             let entryUrl = URL(string: args.url),
             let entryHost = entryUrl.host?.lowercased() else {
-        invoke.reject("Invalid account profile ID or entry URL")
+        invoke.reject("账号资料标识或入口地址无效")
         return
       }
 
@@ -288,7 +288,7 @@ public class AccountSessionPlugin: Plugin {
             }
           }
           if pairs.isEmpty {
-            invoke.reject("No copyable cookies for this account yet; please sign in first")
+            invoke.reject("该账号暂无可复制的 Cookie，请先登录")
             return
           }
           let header = pairs.joined(separator: "; ")
@@ -300,7 +300,7 @@ public class AccountSessionPlugin: Plugin {
         }
       }
     } catch {
-      invoke.reject("Failed to copy cookies: \(error.localizedDescription)")
+      invoke.reject("复制 Cookie 失败: \(error.localizedDescription)")
     }
   }
 
@@ -308,12 +308,12 @@ public class AccountSessionPlugin: Plugin {
     do {
       let args = try invoke.parseArgs(ImportProfileCookiesArgs.self)
       guard #available(iOS 17.0, *) else {
-        invoke.reject("Importing cookies requires iOS 17.0 or later")
+        invoke.reject("导入 Cookie 需要 iOS 17.0 及以上系统")
         return
       }
       guard let parsedUuid = UUID(uuidString: args.uuid),
             let defaultUrl = URL(string: args.url) else {
-        invoke.reject("Invalid account profile ID or service URL")
+        invoke.reject("账号资料标识或服务地址无效")
         return
       }
 
@@ -328,7 +328,7 @@ public class AccountSessionPlugin: Plugin {
           parsedCookies.append(contentsOf: list)
         }
         if parsedCookies.isEmpty {
-          invoke.reject("No valid cookies generated for the iOS container; please check the pasted format")
+          invoke.reject("未生成可写入 iOS 容器的 Cookie，请检查粘贴格式")
           return
         }
 
@@ -344,7 +344,7 @@ public class AccountSessionPlugin: Plugin {
         }
       }
     } catch {
-      invoke.reject("Failed to import cookies: \(error.localizedDescription)")
+      invoke.reject("导入 Cookie 失败: \(error.localizedDescription)")
     }
   }
 
@@ -352,11 +352,11 @@ public class AccountSessionPlugin: Plugin {
     do {
       let args = try invoke.parseArgs(ExportProfileCookiesArgs.self)
       guard #available(iOS 17.0, *) else {
-        invoke.reject("Exporting cookies requires iOS 17.0 or later")
+        invoke.reject("导出 Cookie 需要 iOS 17.0 及以上系统")
         return
       }
       guard let parsedUuid = UUID(uuidString: args.uuid) else {
-        invoke.reject("Invalid account profile ID")
+        invoke.reject("账号资料标识无效")
         return
       }
       let allowed = args.allowedHosts.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ".")).lowercased() }.filter { !$0.isEmpty }
@@ -398,7 +398,7 @@ public class AccountSessionPlugin: Plugin {
         }
       }
     } catch {
-      invoke.reject("Failed to export cookies: \(error.localizedDescription)")
+      invoke.reject("导出 Cookie 失败: \(error.localizedDescription)")
     }
   }
 
@@ -408,7 +408,7 @@ public class AccountSessionPlugin: Plugin {
       guard let url = URL(string: args.url),
             let scheme = url.scheme?.lowercased(),
             scheme == "http" || scheme == "https" else {
-        invoke.reject("Only http/https external URLs are allowed")
+        invoke.reject("仅允许打开 http/https 外部链接")
         return
       }
       DispatchQueue.main.async {
@@ -416,12 +416,12 @@ public class AccountSessionPlugin: Plugin {
           if ok {
             invoke.resolve()
           } else {
-            invoke.reject("Unable to open URL in Safari")
+            invoke.reject("无法调用 Safari 打开链接")
           }
         }
       }
     } catch {
-      invoke.reject("Invalid external URL parameters")
+      invoke.reject("无效的外部链接参数")
     }
   }
 
@@ -430,7 +430,7 @@ public class AccountSessionPlugin: Plugin {
       let args = try invoke.parseArgs(FetchTextArgs.self)
       guard let url = URL(string: args.url),
             url.scheme?.lowercased() == "https" else {
-        invoke.reject("Only HTTPS update URLs are allowed")
+        invoke.reject("仅允许 HTTPS 更新地址")
         return
       }
       var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
@@ -446,17 +446,17 @@ public class AccountSessionPlugin: Plugin {
       let task = session.dataTask(with: req) { data, response, err in
         session.finishTasksAndInvalidate()
         if let err = err {
-          invoke.reject("Network request failed: \(err.localizedDescription)")
+          invoke.reject("网络请求失败: \(err.localizedDescription)")
           return
         }
         guard let httpResp = response as? HTTPURLResponse,
               httpResp.url?.scheme?.lowercased() == "https" else {
-          invoke.reject("Update response redirected to a non-HTTPS URL")
+          invoke.reject("更新响应重定向到了非 HTTPS 地址")
           return
         }
         let payload = data ?? Data()
         if payload.count > 2 * 1024 * 1024 {
-          invoke.reject("Response payload too large")
+          invoke.reject("响应内容过大")
           return
         }
         let body = String(data: payload, encoding: .utf8) ?? ""
@@ -464,7 +464,7 @@ public class AccountSessionPlugin: Plugin {
       }
       task.resume()
     } catch {
-      invoke.reject("Failed to parse network request parameters")
+      invoke.reject("解析网络请求参数失败")
     }
   }
 
@@ -474,17 +474,17 @@ public class AccountSessionPlugin: Plugin {
       let method = args.method.uppercased()
       let allowedMethods: Set<String> = ["GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS", "MKCOL", "PROPFIND"]
       guard allowedMethods.contains(method) else {
-        invoke.reject("Unsupported HTTP method")
+        invoke.reject("不支持的 HTTP 方法")
         return
       }
       guard let url = URL(string: args.url),
             let scheme = url.scheme?.lowercased() else {
-        invoke.reject("Invalid network request URL")
+        invoke.reject("无效的网络请求地址")
         return
       }
       let allowLocalHttp = scheme == "http" && Self.isPrivateOrLocalHost(url.host ?? "")
       guard scheme == "https" || allowLocalHttp else {
-        invoke.reject("Only HTTPS or private/LAN WebDAV URLs are allowed")
+        invoke.reject("仅允许 HTTPS 或局域网内网 WebDAV 地址")
         return
       }
       var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
@@ -503,20 +503,20 @@ public class AccountSessionPlugin: Plugin {
       let task = session.dataTask(with: req) { data, response, err in
         session.finishTasksAndInvalidate()
         if let err = err {
-          invoke.reject("Network request failed: \(err.localizedDescription)")
+          invoke.reject("网络请求失败: \(err.localizedDescription)")
           return
         }
         guard let httpResp = response as? HTTPURLResponse else {
-          invoke.reject("Invalid HTTP response")
+          invoke.reject("无效的 HTTP 响应")
           return
         }
         if !allowLocalHttp && httpResp.url?.scheme?.lowercased() != "https" {
-          invoke.reject("Response redirected to a non-HTTPS URL")
+          invoke.reject("响应重定向到了非 HTTPS 地址")
           return
         }
         let payload = data ?? Data()
         if payload.count > 16 * 1024 * 1024 {
-          invoke.reject("Response payload too large")
+          invoke.reject("响应内容过大")
           return
         }
         let body = String(data: payload, encoding: .utf8) ?? ""
@@ -524,7 +524,7 @@ public class AccountSessionPlugin: Plugin {
       }
       task.resume()
     } catch {
-      invoke.reject("Failed to parse network request parameters")
+      invoke.reject("解析网络请求参数失败")
     }
   }
 
@@ -555,7 +555,7 @@ public class AccountSessionPlugin: Plugin {
   @objc public func scanQrCode(_ invoke: Invoke) {
     DispatchQueue.main.async { [weak self] in
       guard let self = self, let presenter = self.resolvePresenterViewController() else {
-        invoke.reject("Unable to open QR scanner")
+        invoke.reject("无法打开扫码界面")
         return
       }
       let vc = QrScannerViewController { content, cancelled, error in

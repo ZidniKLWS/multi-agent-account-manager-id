@@ -35,7 +35,7 @@ use tokio::sync::Mutex;
 use url::Url;
 use uuid::Uuid;
 
-pub const APP_TITLE: &str = "MusK";
+pub const APP_TITLE: &str = "叠号";
 const MAX_GROUP_MEMBERS: usize = 30;
 #[cfg(desktop)]
 const REVIEW_INLINE_CHAR_LIMIT: usize = 1200;
@@ -168,7 +168,7 @@ const LOGIN_CAPTURE_INIT_JS: &str = r#"(() => {
     const BAD_EMAIL_RE = /^(?:support|privacy|help|legal|press|noreply|no-reply|info|security|contact|abuse|feedback|sales|terms|hello|team|admin|postmaster|notifications)@/i;
     const EMAIL_STRICT_RE = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     const PROVIDER_EMAIL_RE = /@(?:[a-z0-9-]+\.)?(?:muse\.ai|hark\.com|meta\.com|facebook\.com)$/i;
-    const BAD_NAME_RE = /^(?:Meta|Muse|Hark|Button|Settings|Profile|Account|User|Avatar|Loading|Unknown|Hatch|Home|Chat|New Chat|Log in|Sign up|Pending Account|Signed-in Account|General|Settings)$/i;
+    const BAD_NAME_RE = /^(?:Meta|Muse|Hark|Button|Settings|Profile|Account|User|Avatar|Loading|Unknown|Hatch|Home|Chat|New Chat|Log in|Sign up|待登录账号|已登录账号|通用|设置)$/i;
     const isGoodEmail = (s) => {
       if (typeof s !== 'string') return false;
       const clean = s.trim().toLowerCase();
@@ -227,12 +227,12 @@ const LOGIN_CAPTURE_INIT_JS: &str = r#"(() => {
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
       const targetStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
       const diffDays = Math.round((targetStart - todayStart) / 86400000);
-      if (diffDays === 0) return 'Resets today ' + hhmm;
-      if (diffDays === 1) return 'Resets tomorrow ' + hhmm;
+      if (diffDays === 0) return '今天 ' + hhmm + ' 重置';
+      if (diffDays === 1) return '明天 ' + hhmm + ' 重置';
       if (d.getFullYear() === now.getFullYear()) {
-        return 'Resets ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hhmm;
+        return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hhmm + ' 重置';
       }
-      return 'Resets ' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() + ' ' + hhmm;
+      return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hhmm + ' 重置';
     };
     const mapHarkSub = (node) => {
       if (!(location.hostname || '').toLowerCase().endsWith('hark.com')) return null;
@@ -253,19 +253,19 @@ const LOGIN_CAPTURE_INIT_JS: &str = r#"(() => {
           const monthlyPct = hasMonthly ? Math.max(0, Math.min(100, Math.round((meters.poolUsed / meters.poolLimit) * 100))) : null;
           if (hasDaily) {
             return {
-              planLabel: shortPlan ? (shortPlan + ' · Daily') : 'Daily cap',
-              planValue: 'Used ' + dailyPct + '%',
+              planLabel: shortPlan ? (shortPlan + ' · 每日') : '每日上限',
+              planValue: '已使用 ' + dailyPct + '%',
               planSubtext: formatHarkReset(meters.dailyResetsAt),
               planUsedPercent: dailyPct,
-              extraLabel: hasMonthly ? 'Monthly cap' : null,
-              extraValue: hasMonthly ? ('Used ' + monthlyPct + '%') : null,
+              extraLabel: hasMonthly ? '每月上限' : null,
+              extraValue: hasMonthly ? ('已使用 ' + monthlyPct + '%') : null,
               extraSubtext: hasMonthly ? formatHarkReset(meters.poolResetsAt) : null,
               extraUsedPercent: monthlyPct
             };
           }
           return {
-            planLabel: shortPlan ? (shortPlan + ' · Monthly') : 'Monthly cap',
-            planValue: 'Used ' + monthlyPct + '%',
+            planLabel: shortPlan ? (shortPlan + ' · 每月') : '每月上限',
+            planValue: '已使用 ' + monthlyPct + '%',
             planSubtext: formatHarkReset(meters.poolResetsAt),
             planUsedPercent: monthlyPct,
             extraLabel: null,
@@ -280,22 +280,22 @@ const LOGIN_CAPTURE_INIT_JS: &str = r#"(() => {
       const rem = u.remaining ?? u.remaining_credits ?? u.remainingCredits ?? u.credits_remaining ?? u.creditsRemaining ?? u.balance ?? u.creditBalance ?? u.left;
       const tot = u.total ?? u.limit ?? u.total_credits ?? u.totalCredits ?? u.max ?? u.allowance;
       const used = u.used ?? u.used_credits ?? u.usedCredits ?? u.consumed;
-      const planName = u.plan_name || u.planName || u.plan || node.plan_name || node.planName || node.plan || (typeof node.tier === 'string' ? node.tier : null) || (typeof u.name === 'string' ? u.name : null) || 'Hark Quota';
+      const planName = u.plan_name || u.planName || u.plan || node.plan_name || node.planName || node.plan || (typeof node.tier === 'string' ? node.tier : null) || (typeof u.name === 'string' ? u.name : null) || 'Hark 额度';
       if (typeof rem === 'number' || typeof used === 'number') {
         let usedPct = null;
         let planVal = '';
         if (typeof tot === 'number' && tot > 0) {
           const actualUsed = typeof used === 'number' ? used : (tot - (typeof rem === 'number' ? rem : 0));
           usedPct = Math.max(0, Math.min(100, Math.round((actualUsed / tot) * 100)));
-          planVal = 'Used ' + usedPct + '%';
+          planVal = '已使用 ' + usedPct + '%';
         } else if (typeof rem === 'number') {
-          planVal = 'Remaining ' + rem;
+          planVal = '剩余 ' + rem;
         }
         const resetsAt = u.resets_at ?? u.resetsAt;
         return {
           planLabel: String(planName),
           planValue: planVal,
-          planSubtext: resetsAt ? ('Resets on ' + new Date(resetsAt).toLocaleDateString()) : (u.period ? ('Period: ' + u.period) : null),
+          planSubtext: resetsAt ? ('将在 ' + new Date(resetsAt).toLocaleDateString() + ' 重置') : (u.period ? ('周期: ' + u.period) : null),
           planUsedPercent: usedPct,
           extraLabel: null,
           extraValue: null,
@@ -322,7 +322,7 @@ const LOGIN_CAPTURE_INIT_JS: &str = r#"(() => {
       const planLabel = (typeof s.usageRowLabel === 'string' && s.usageRowLabel.trim())
         || (typeof s.usage_row_label === 'string' && s.usage_row_label.trim())
         || tierName
-        || (subType === 'PAID' ? 'Pro' : subType === 'COMPLIMENTARY' ? 'Complimentary' : subType === 'FREE' ? 'Free' : 'Basic Quota');
+        || (subType === 'PAID' ? '订阅版' : subType === 'COMPLIMENTARY' ? '赠送版' : subType === 'FREE' ? '免费版' : '基础额度');
       const rawPct = typeof u.percentUsed === 'number' ? u.percentUsed : u.percent_used;
       const qStatus = u.quotaStatus || u.quota_status || '';
       let planUsedPercent = null;
@@ -335,11 +335,11 @@ const LOGIN_CAPTURE_INIT_JS: &str = r#"(() => {
         || (typeof s.usage_row_value_label === 'string' && s.usage_row_value_label.trim())
         || '';
       const planValue = rawVal
-        || (u.state === 'UNLIMITED' ? 'Unlimited'
-          : planUsedPercent !== null ? ('Used ' + planUsedPercent + '%')
-          : qStatus === 'DEPLETED' ? 'Exhausted'
-          : qStatus === 'LOW' ? 'Low quota'
-          : 'Sufficient quota');
+        || (u.state === 'UNLIMITED' ? '无限额度'
+          : planUsedPercent !== null ? ('已使用 ' + planUsedPercent + '%')
+          : qStatus === 'DEPLETED' ? '已用尽'
+          : qStatus === 'LOW' ? '额度偏低'
+          : '额度充足');
       let planSubtext = (typeof s.statusSubtitle === 'string' && s.statusSubtitle.trim())
         || (typeof s.status_subtitle === 'string' && s.status_subtitle.trim())
         || (typeof s.usageRowFooter === 'string' && s.usageRowFooter.trim())
@@ -351,7 +351,7 @@ const LOGIN_CAPTURE_INIT_JS: &str = r#"(() => {
           const ms = rawReset > 100000000000 ? rawReset : rawReset * 1000;
           const d = new Date(ms);
           if (!Number.isNaN(d.getTime())) {
-            planSubtext = 'Resets on ' + (d.getMonth() + 1) + '/' + d.getDate();
+            planSubtext = '将在 ' + (d.getMonth() + 1) + '月' + d.getDate() + '日重置';
           }
         }
       }
@@ -367,12 +367,12 @@ const LOGIN_CAPTURE_INIT_JS: &str = r#"(() => {
       if (topupVal || (typeof topupTot === 'number' && topupTot > 0)) {
         extraLabel = (typeof s.topupRowLabel === 'string' && s.topupRowLabel.trim())
           || (typeof s.topup_row_label === 'string' && s.topup_row_label.trim())
-          || 'Extra credits';
+          || '额外的使用额度';
         if (typeof topupTot === 'number' && topupTot > 0 && typeof topupBal === 'number') {
           extraUsedPercent = Math.max(0, Math.min(100, Math.round(((topupTot - topupBal) / topupTot) * 100)));
         }
-        extraValue = topupVal || (extraUsedPercent !== null ? ('Used ' + extraUsedPercent + '%') : null);
-        extraSubtext = 'Never expires';
+        extraValue = topupVal || (extraUsedPercent !== null ? ('已使用 ' + extraUsedPercent + '%') : null);
+        extraSubtext = '从不过期';
       }
       return {
         planLabel,
@@ -782,13 +782,13 @@ const LOGIN_CAPTURE_INIT_JS: &str = r#"(() => {
         const total = node.total_credits ?? node.monthly_limit ?? node.quota_limit;
         if (typeof total === 'number' && total > 0) {
           const pct = Math.max(0, Math.min(100, Math.round((remCredits / total) * 100)));
-          setQuota('Remaining ' + remCredits + '/' + total, pct);
+          setQuota('剩余 ' + remCredits + '/' + total, pct);
         } else {
-          setQuota('Remaining quota ' + remCredits, null);
+          setQuota('剩余额度 ' + remCredits, null);
         }
       }
       if (node.code === 'out_of_credits' || node.error === 'rate_limit_exceeded') {
-        setQuota('Quota exhausted', 0);
+        setQuota('额度已用尽', 0);
       }
       const keys = Object.keys(node);
       for (let i = 0; i < keys.length && i < 40; i++) {
@@ -906,11 +906,11 @@ const LOGIN_CAPTURE_INIT_JS: &str = r#"(() => {
 
       if (!window.__maamAutoApproveWatcher) {
         window.__maamAutoApproveWatcher = true;
-        const DANGER_RE = /delete|remove|logout|log out|sign out|payment|purchase|billing|checkout|subscribe|charge|transfer|password|deactivate|reset account/i;
-        const PROMPT_RE = /approve|approval|authorize|permission|wants to|would like to|asks? to|needs approval|allow\s+.{0,32}\bto\b|allow\s+.{0,24}(?:this|use|run|execute|access|tool|command|browser|upload|download|read|write|open|connect|send)/i;
-        const SINGLE_APPROVE_BTN_RE = /^(?:allow(?!\s+always)(?:\s+(?:once|this\s+time|this\s+\w+|access|upload|download|run|execute|use))?|approve(?:\s+(?:once|this\s+\w+))?|authorize|grant)$/i;
-        const APPROVE_BTN_RE = /^(?:(?:allow|always\s+allow|approve|always\s+approve|authorize|grant)(?:\s+[\w\s'-]{1,28})?)$/i;
-        const REJECT_BTN_RE = /^(?:(?:deny|decline|reject|don't allow|do not allow)(?:\s+[\w\s'-]{1,20})?|cancel|block|never|not now)$/i;
+        const DANGER_RE = /删除|移除|注销|清空|退出登录|退出账户|确认退出|支付|付款|购买|订阅|充值|转账|密码|更改邮箱|停用|封禁|delete|remove|logout|log out|sign out|payment|purchase|billing|checkout|subscribe|charge|transfer|password|deactivate|reset account/i;
+        const PROMPT_RE = /授权|审批|权限|批准|请求允许|请求执行|需要你的允许|需要您的允许|需要确认|是否(?:允许|批准|授权|同意)|要允许|你的助手想要|助手想要|想(?:要|使用|访问|运行|执行|打开|上传|下载|读取|写入|查看|获取|调用|连接|发送)|允许.{0,24}(?:此操作|此次|使用|运行|执行|访问|操作|工具|命令|浏览|上传|下载|读取|写入|修改|打开|连接|发送|调用|查看|获取)|approve|approval|authorize|permission|wants to|would like to|asks? to|needs approval|allow\s+.{0,32}\bto\b|allow\s+.{0,24}(?:this|use|run|execute|access|tool|command|browser|upload|download|read|write|open|connect|send)/i;
+        const SINGLE_APPROVE_BTN_RE = /^(?:允许(?!.*(?:始终|总是))[^，。！？]{0,10}|本次允许|仅允许一次|批准(?!.*(?:始终|总是))[^，。！？]{0,10}|同意(?:并继续)?|确认授权|确认允许|继续执行|allow(?!\s+always)(?:\s+(?:once|this\s+time|this\s+\w+|access|upload|download|run|execute|use))?|approve(?:\s+(?:once|this\s+\w+))?|authorize|grant)$/i;
+        const APPROVE_BTN_RE = /^(?:(?:允许|本次允许|仅允许一次|始终允许|总是允许|批准|始终批准)[^，。！？]{0,18}|同意(?:并继续)?|确认授权|确认允许|继续执行|(?:allow|always\s+allow|approve|always\s+approve|authorize|grant)(?:\s+[\w\s'-]{1,28})?)$/i;
+        const REJECT_BTN_RE = /^(?:(?:拒绝|不允许|不批准)[^，。！？]{0,12}|取消|暂不|以后再说|(?:deny|decline|reject|don't allow|do not allow)(?:\s+[\w\s'-]{1,20})?|cancel|block|never|not now)$/i;
         const MODAL_BOX_SEL = '[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog, [class*="permission" i], [class*="approval" i], [class*="approve" i], [class*="authorize" i], [class*="consent" i], [data-testid*="approv" i], [data-testid*="permiss" i]';
         const clickedAt = new WeakMap();
         const getBtnLabel = (b) => ((b.innerText || b.textContent || b.getAttribute('aria-label') || '') + '').replace(/\s+/g, ' ').trim();
@@ -1021,7 +1021,7 @@ const LOGIN_CAPTURE_INIT_JS: &str = r#"(() => {
       if (/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(v)) {
         window.__maamTypedIdentity = v.toLowerCase();
         try { sessionStorage.setItem('__maam_typed_identity__', window.__maamTypedIdentity); } catch (_) {}
-      } else if (/^\+?\d[\d\s-]{6,16}$/.test(v) && (el.type === 'tel' || /phone|tel/i.test(el.placeholder || el.name || ''))) {
+      } else if (/^\+?\d[\d\s-]{6,16}$/.test(v) && (el.type === 'tel' || /手机|phone|tel/i.test(el.placeholder || el.name || ''))) {
         window.__maamTypedPhone = v.replace(/\s+/g, '');
         try { sessionStorage.setItem('__maam_typed_phone__', window.__maamTypedPhone); } catch (_) {}
       }
@@ -1099,7 +1099,7 @@ const DOM_PAINT_READY_JS: &str = r#"(() => {
     const isLoadingOnlyText = (t) => {
       const s = (t || '').trim();
       if (!s) return true;
-      return /^(loading|please wait|\.{1,3}|meta|muse|hark)$/i.test(s);
+      return /^(loading|加载中|正在加载|请稍候|please wait|\.{1,3}|meta|muse|hark)$/i.test(s);
     };
 
     let domReady = false;
@@ -1271,7 +1271,7 @@ const IDENTITY_PROBE_JS: &str = r#"(() => {
     if (document.readyState === 'loading') {
       return makeLoading();
     }
-    const loginInputs = document.querySelectorAll('input[type="email"], input[type="password"], input[type="tel"], input[autocomplete="one-time-code"], input[autocomplete*="email" i], input[inputmode="email"], input[inputmode="numeric"], input[name*="email" i], input[name*="phone" i], input[name*="code" i], input[name*="otp" i], input[id*="email" i], input[id*="code" i], input[id*="otp" i], input[maxlength="1"], input[maxlength="6"], input[placeholder*="email" i], input[placeholder*="phone" i], input[placeholder*="code" i], input[aria-label*="email" i], input[aria-label*="code" i]');
+    const loginInputs = document.querySelectorAll('input[type="email"], input[type="password"], input[type="tel"], input[autocomplete="one-time-code"], input[autocomplete*="email" i], input[inputmode="email"], input[inputmode="numeric"], input[name*="email" i], input[name*="phone" i], input[name*="code" i], input[name*="otp" i], input[id*="email" i], input[id*="code" i], input[id*="otp" i], input[maxlength="1"], input[maxlength="6"], input[placeholder*="邮箱"], input[placeholder*="手机"], input[placeholder*="验证码"], input[placeholder*="email" i], input[placeholder*="phone" i], input[placeholder*="code" i], input[aria-label*="邮箱"], input[aria-label*="验证码"], input[aria-label*="email" i], input[aria-label*="code" i]');
     const hasVisibleLoginInput = () => {
       for (const inp of loginInputs) {
         if (inp.disabled || inp.readOnly) continue;
@@ -1321,7 +1321,7 @@ const IDENTITY_PROBE_JS: &str = r#"(() => {
           }
         }
         const metaEmail = validMeta.find((e) => !providerMeta.test(e)) || validMeta[0] || '';
-        if (!metaEmail && /Log in to Meta|Create a Meta account|Sign up for Meta/i.test(metaBodyText)) {
+        if (!metaEmail && /Log in to Meta|登录\s*Meta|Create a Meta account|创建\s*Meta\s*账户|Sign up for Meta/i.test(metaBodyText)) {
           return makeLoggedOut(false);
         }
         return JSON.stringify({ auth: false, loggedOut: false, staleSession: false, pageError: '', typed: typed || phone, email: metaEmail, displayName: '', avatar: '', quotaText: '', quotaPct: null, quotaDetail: null, pendingHotkey });
@@ -1338,7 +1338,7 @@ const IDENTITY_PROBE_JS: &str = r#"(() => {
       return makeLoggedOut(false);
     }
     const bodyText = (document.body && document.body.innerText) || '';
-    if (!hasChatComposer && /Log in to Muse|Use another account|Log in or sign up|Sign in to|Continue with Google|Continue with Apple|Continue with email|verification code|enter the code|enter code|check your email/i.test(bodyText)) {
+    if (!hasChatComposer && /登录或创建账户|登录\s*Muse|Log in to Muse|使用其他账户|Use another account|Log in or sign up|Sign in to|登录以继续|通过 Google 继续|Continue with Google|通过 Apple 继续|Continue with Apple|Continue with email|使用邮箱继续|输入验证码|验证码|verification code|enter the code|enter code|check your email|检查你的邮箱|手机号或邮箱/i.test(bodyText)) {
       return makeLoggedOut(false);
     }
     if (host.endsWith('hark.com') && bodyText.trim() === 'Unauthorized') {
@@ -1348,7 +1348,7 @@ const IDENTITY_PROBE_JS: &str = r#"(() => {
       return makeLoading();
     }
     if (host.endsWith('muse.ai') && /^\/blocked\b/.test(path)) {
-      return makePageError('Security verification required or account restricted; please resolve in the right pane');
+      return makePageError('账号需安全验证或受限，请在右侧处理');
     }
     if (hasChatComposer && window.__maamAuthCheck && window.__maamAuthCheck.status === 'invalid') {
       if (Date.now() - (window.__maamAuthCheck.checkedAt || 0) > 5000) {
@@ -1371,17 +1371,17 @@ const IDENTITY_PROBE_JS: &str = r#"(() => {
           if (st.display === 'none' || st.visibility === 'hidden') return false;
         } catch (_) {}
         const label = ((el.innerText || el.getAttribute('aria-label') || '') + '').trim();
-        return /^(?:Try again|Retry|Log out|Sign out)$/i.test(label);
+        return /^(?:重试|Try again|退出|Log out)$/i.test(label);
       });
       const isErrorScreen =
-        /(?:^|\n)\s*(?:Something went wrong|Application Error)\s*(?:\n|$)/.test(bodyText) &&
+        /(?:^|\n)\s*(?:出错了|Something went wrong|Application Error|应用出错)\s*(?:\n|$)/.test(bodyText) &&
         hasErrorActionBtn;
       const isDegradedMuseSettings =
         host.endsWith('muse.ai') &&
-        /Meta\s*Account/i.test(bodyText) &&
-        /Help\s*&\s*support/i.test(bodyText) &&
-        /(?:^|\n)\s*(?:Log out|Sign out)\s*(?:\n|$)/i.test(bodyText) &&
-        !/Subscription|Usage|Billing/i.test(bodyText);
+        /(?:Meta\s*账户|Meta\s*Account)/i.test(bodyText) &&
+        /(?:帮助与支持|Help\s*&\s*support)/i.test(bodyText) &&
+        /(?:^|\n)\s*(?:退出|Log out)\s*(?:\n|$)/i.test(bodyText) &&
+        !/订阅|使用量|用量|Subscription|Usage|Billing/i.test(bodyText);
       if (typeof window.__maamVerifySession === 'function') {
         window.__maamVerifySession(false);
       }
@@ -1392,7 +1392,7 @@ const IDENTITY_PROBE_JS: &str = r#"(() => {
         if (ac.status === 'invalid') {
           return makeLoggedOut(true);
         }
-        return makePageError(isDegradedMuseSettings ? 'Session error; please sign out or clear cache and re-login' : 'Page error; please check proxy or clear cache and re-login');
+        return makePageError(isDegradedMuseSettings ? '登录态异常，请退出或清理重登' : '页面出错，请检查代理或清理重登');
       }
       if (!/^\/(settings|profile|account)\b/.test(path) && (!ac || ac.status !== 'ok')) {
         return makeLoading();
@@ -1508,32 +1508,32 @@ const IDENTITY_PROBE_JS: &str = r#"(() => {
       } catch (_) {}
 
       if (host.endsWith('hark.com')) {
-        const mDaily = bodyText.match(/(\d+(?:\.\d+)?)\s*%\s*of\s*daily\s*limit\s*used/i);
-        const mMonthly = bodyText.match(/(\d+(?:\.\d+)?)\s*%\s*of\s*monthly\s*limit\s*used/i);
+        const mDaily = bodyText.match(/(?:已使用每日上限的\s*(\d+(?:\.\d+)?)\s*%|(\d+(?:\.\d+)?)\s*%\s*of\s*daily\s*limit\s*used)/i);
+        const mMonthly = bodyText.match(/(?:已使用每月上限的\s*(\d+(?:\.\d+)?)\s*%|(\d+(?:\.\d+)?)\s*%\s*of\s*monthly\s*limit\s*used)/i);
         if (mDaily || mMonthly) {
-          const dPct = mDaily ? Math.max(0, Math.min(100, Math.round(parseFloat(mDaily[1])))) : null;
-          const mPct = mMonthly ? Math.max(0, Math.min(100, Math.round(parseFloat(mMonthly[1])))) : null;
-          const mDailyReset = bodyText.match(/Daily reset[\s:·]*([^\n\r]{2,28})/i);
-          const mMonthlyReset = bodyText.match(/Monthly reset[\s:·]*([^\n\r]{2,28})/i);
+          const dPct = mDaily ? Math.max(0, Math.min(100, Math.round(parseFloat(mDaily[1] || mDaily[2])))) : null;
+          const mPct = mMonthly ? Math.max(0, Math.min(100, Math.round(parseFloat(mMonthly[1] || mMonthly[2])))) : null;
+          const mDailyReset = bodyText.match(/(?:每日重置|Daily reset)[\s:：·]*([^\n\r]{2,28})/i);
+          const mMonthlyReset = bodyText.match(/(?:每月重置|Monthly reset)[\s:：·]*([^\n\r]{2,28})/i);
           const fmtDomReset = (m) => {
             if (!m || !m[1]) return null;
             const s = m[1].trim();
-            return s ? (/reset/i.test(s) ? s : ('Resets ' + s)) : null;
+            return s ? (s.endsWith('重置') ? s : (s + ' 重置')) : null;
           };
           const d = dPct !== null
             ? {
-                planLabel: 'Daily cap',
-                planValue: 'Used ' + dPct + '%',
+                planLabel: '每日上限',
+                planValue: '已使用 ' + dPct + '%',
                 planSubtext: fmtDomReset(mDailyReset),
                 planUsedPercent: dPct,
-                extraLabel: mPct !== null ? 'Monthly cap' : null,
-                extraValue: mPct !== null ? ('Used ' + mPct + '%') : null,
+                extraLabel: mPct !== null ? '每月上限' : null,
+                extraValue: mPct !== null ? ('已使用 ' + mPct + '%') : null,
                 extraSubtext: mPct !== null ? fmtDomReset(mMonthlyReset) : null,
                 extraUsedPercent: mPct
               }
             : {
-                planLabel: 'Monthly cap',
-                planValue: 'Used ' + mPct + '%',
+                planLabel: '每月上限',
+                planValue: '已使用 ' + mPct + '%',
                 planSubtext: fmtDomReset(mMonthlyReset),
                 planUsedPercent: mPct,
                 extraLabel: null,
@@ -1554,9 +1554,9 @@ const IDENTITY_PROBE_JS: &str = r#"(() => {
             if (max > 0) {
               const pct = Math.max(0, Math.min(100, Math.round((cur / max) * 100)));
               const d = {
-                planLabel: 'Hark Usage',
-                planValue: 'Used ' + pct + '%',
-                planSubtext: 'Current ' + cur + ' / ' + max,
+                planLabel: 'Hark 用量',
+                planValue: '已使用 ' + pct + '%',
+                planSubtext: '当前 ' + cur + ' / ' + max,
                 planUsedPercent: pct,
                 extraLabel: null,
                 extraValue: null,
@@ -1570,10 +1570,10 @@ const IDENTITY_PROBE_JS: &str = r#"(() => {
         }
       }
 
-      if (window.__maamQuota && window.__maamQuota.text && window.__maamQuota.text !== 'Remaining quota 100%') {
+      if (window.__maamQuota && window.__maamQuota.text && window.__maamQuota.text !== '剩余额度 100%') {
         return { text: window.__maamQuota.text, pct: window.__maamQuota.pct, detail: null };
       }
-      return { text: 'Syncing quota…', pct: null, detail: null };
+      return { text: '正在同步额度…', pct: null, detail: null };
     };
 
     const avatar = extractAvatar();
@@ -1605,7 +1605,7 @@ const IDENTITY_PROBE_JS: &str = r#"(() => {
           window.__maamNextFLen = nfLen;
           const nfEmails = [];
           let nfName = window.__maamNextFName || '';
-          const badNameRe = /^(?:Meta|Muse|Hark|Button|Settings|Profile|Account|User|Avatar|Loading|Unknown|Hatch|Home|Chat|New Chat|Log in|Sign up|Pending Account|Signed-in Account|General|Settings)$/i;
+          const badNameRe = /^(?:Meta|Muse|Hark|Button|Settings|Profile|Account|User|Avatar|Loading|Unknown|Hatch|Home|Chat|New Chat|Log in|Sign up|待登录账号|已登录账号|通用|设置)$/i;
           const keyedEmailRe = /\\?"(?:email|user_email|userEmail|contact_email|contactEmail|primary_email|primaryEmail|email_address|emailAddress|billing_email|billingEmail|customer_email|customerEmail|login_email|loginEmail|account_email|accountEmail|verified_email|verifiedEmail|display_label|displayLabel|contact_point|contactPoint)\\?"\s*:\s*\\?"([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\\?"/g;
           const keyedNameRe = /\\?"(?:display_name|displayName|full_name|fullName|preferred_username)\\?"\s*:\s*\\?"([^"\\]{2,60})\\?"/g;
           for (let i = 0; i < nfLen; i++) {
@@ -1888,7 +1888,7 @@ fn build_group_check_attached_js(adapter: &SiteAdapterConfig, filename: &str) ->
     const barText = (bar && bar.innerText ? bar.innerText : '').toLowerCase();
     const stem = fileName.toLowerCase();
     const hasName = Boolean(stem && (barText.includes(stem) || (document.body?.innerText || '').toLowerCase().includes(stem)));
-    const uploading = /uploading|parsing/i.test(barText);
+    const uploading = /上传中|uploading|parsing|解析中/i.test(barText);
     return JSON.stringify({ ready: hasName && !uploading, uploading, hasName });
   } catch (err) {
     return JSON.stringify({ ready: false, error: String(err) });
@@ -2067,8 +2067,8 @@ fn build_hark_read_expanded_js(card_preview: &str) -> String {
 
     let extracted = extractStructuredText(candidates[0]);
     extracted = extracted
-      .replace(/^(?:Summary|Brief)\s*\r?\n+/i, '')
-      .replace(/(?:\r?\n+\s*(?:Summary|Brief)\s*)+$/i, '')
+      .replace(/^(?:摘要|Summary|Brief)\s*\r?\n+/i, '')
+      .replace(/(?:\r?\n+\s*(?:摘要|Summary|Brief)\s*)+$/i, '')
       .trim();
     return JSON.stringify({ text: extracted });
   } catch (err) {
@@ -2088,7 +2088,7 @@ fn build_hark_close_expanded_js() -> String {
       const r = b.getBoundingClientRect();
       return r.width >= 20 && r.height >= 20 && r.top >= 0 && r.top <= 110 && r.left >= 0 && r.left <= 140;
     });
-    const labeled = btns.find((b) => /close|collapse|back/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '')));
+    const labeled = btns.find((b) => /close|collapse|back|收起|关闭|返回/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '')));
     const target = labeled || btns.find((b) => Boolean(b.querySelector('svg')));
     if (target) {
       target.click();
@@ -2141,12 +2141,12 @@ fn build_group_send_js(adapter: &SiteAdapterConfig, job_id: &str, prompt_text: &
       for (const box of containers) {
         if (!isVisibleEl(box, 120, 60)) continue;
         const txt = (box.innerText || '').trim();
-        if (!/approve|authorize|permission/i.test(txt)) continue;
+        if (!/授权|允许|始终允许|批准|请求访问|权限|approve|authorize|permission/i.test(txt)) continue;
         const btns = box.querySelectorAll('button, [role="button"]');
         for (const b of btns) {
           if (!isVisibleEl(b, 20, 16) || b.disabled) continue;
           const label = ((b.innerText || b.getAttribute('aria-label') || '') + '').trim();
-          if (/^(allow|allow once|always allow|approve|authorize)$/i.test(label)) {
+          if (/^(允许|始终允许|本次允许|批准|确认授权|同意|allow|allow once|always allow|approve|authorize)$/i.test(label)) {
             return txt.slice(0, 140);
           }
         }
@@ -2162,7 +2162,7 @@ fn build_group_send_js(adapter: &SiteAdapterConfig, job_id: &str, prompt_text: &
 
     const authReason = findAuthPrompt();
     if (authReason) {
-      return JSON.stringify({ ok: false, status: 'needs_auth', error: 'Authorization confirmation detected; please open the account tab and click Allow' });
+      return JSON.stringify({ ok: false, status: 'needs_auth', error: '检测到页面授权确认，请前往该账号页面点击允许' });
     }
 
     const loginInputs = document.querySelectorAll('input[type="password"], input[type="email"]');
@@ -2178,7 +2178,7 @@ fn build_group_send_js(adapter: &SiteAdapterConfig, job_id: &str, prompt_text: &
       const type = (el.getAttribute('type') || '').toLowerCase();
       if (type === 'hidden' || type === 'password' || type === 'email' || type === 'search') return false;
       const ph = ((el.getAttribute('placeholder') || el.getAttribute('aria-label') || '') + '').toLowerCase();
-      if (/\b(search|filter)\b/.test(ph)) return false;
+      if (/\b(search|filter)\b|搜索|筛选/.test(ph)) return false;
       return isVisibleEl(el, 80, 16);
     };
 
@@ -2214,29 +2214,29 @@ fn build_group_send_js(adapter: &SiteAdapterConfig, job_id: &str, prompt_text: &
 
     if (!composer) {
       if ((window.__maamAuthCheck && window.__maamAuthCheck.status === 'invalid') || hasLoginForm || /^\/(login|signin|signup|auth)\b/.test(path)) {
-        return JSON.stringify({ ok: false, status: 'logged_out', error: 'Account session expired; please sign in again' });
+        return JSON.stringify({ ok: false, status: 'logged_out', error: '该账号登录态已失效，请前往重新登录' });
       }
       const bodyTxt = (document.body && document.body.innerText) || '';
       const hasRetryBtn = Array.from(document.querySelectorAll('button, a, [role="button"]')).some((el) => {
         if (!isVisibleEl(el, 16, 12)) return false;
         const label = ((el.innerText || el.getAttribute('aria-label') || '') + '').trim();
-        return /^(?:Try again|Retry|Log out|Sign out)$/i.test(label);
+        return /^(?:重试|Try again|退出|Log out)$/i.test(label);
       });
-      if (/^\/blocked\b/.test(path) || (/(?:^|\n)\s*(?:Something went wrong|Application Error)\s*(?:\n|$)/.test(bodyTxt) && hasRetryBtn)) {
-        return JSON.stringify({ ok: false, status: 'page_error', error: 'Account page error; please check proxy or clear cache and re-login' });
+      if (/^\/blocked\b/.test(path) || (/(?:^|\n)\s*(?:出错了|Something went wrong|Application Error|应用出错)\s*(?:\n|$)/.test(bodyTxt) && hasRetryBtn)) {
+        return JSON.stringify({ ok: false, status: 'page_error', error: '该账号页面出错，请检查代理或清理重登' });
       }
       if (host.includes('hark.com')) {
         const tabs = Array.from(document.querySelectorAll('button, a, [role="tab"]'));
         for (const tb of tabs) {
           if (!isVisibleEl(tb, 20, 14)) continue;
           const label = (tb.innerText || tb.getAttribute('aria-label') || '').trim();
-          if (/^Chat$/i.test(label)) {
+          if (/^(聊天|Chat)$/i.test(label)) {
             try { tb.click(); } catch (_) {}
             break;
           }
         }
       }
-      return JSON.stringify({ ok: false, status: 'no_composer', error: 'Chat input box not found on current page; please switch to the account view to inspect' });
+      return JSON.stringify({ ok: false, status: 'no_composer', error: '当前页面未找到聊天输入框，请切换至该账号会话页检查' });
     }
 
     const resolveChatColumn = (comp) => {
@@ -2347,7 +2347,7 @@ fn build_group_send_js(adapter: &SiteAdapterConfig, job_id: &str, prompt_text: &
     const stripBaselineTail = (raw) => {
       let s = (raw || '').trim();
       for (let k = 0; k < 6; k++) {
-        const next = s.replace(/(?:\r?\n|\s|^)(?:\d{1,2}:\d{2}|Muse|Hark|Read|Sent|Connected|Idle|Copy)$/i, '').trim();
+        const next = s.replace(/(?:\r?\n|\s|^)(?:\d{1,2}:\d{2}|Muse|Hark|已阅读|已发送|已连接|空闲中|复制|Copy)$/i, '').trim();
         if (next === s) break;
         s = next;
       }
@@ -2389,7 +2389,7 @@ fn build_group_send_js(adapter: &SiteAdapterConfig, job_id: &str, prompt_text: &
       .map((bt) => normWs(stripBaselineTail(bt)))
       .filter((s) => s.length >= 8);
     const lines = promptText.split('\n').map((l) => l.trim()).filter(Boolean);
-    const isFooterLine = (l) => l.includes('do not repeat bracketed headers above') || l.includes('do not repeat protocol tags above');
+    const isFooterLine = (l) => l.includes('不要复述上方方括号标题') || l.includes('不要重复上方协议标签') || l.includes('不要重复以上协议标签');
     const promptNeedle = (lines.length >= 2 && isFooterLine(lines[lines.length - 1]))
       ? lines[lines.length - 2]
       : (lines.length > 0 ? lines[lines.length - 1] : promptText.trim());
@@ -2399,11 +2399,11 @@ fn build_group_send_js(adapter: &SiteAdapterConfig, job_id: &str, prompt_text: &
       return n40 && (!baselineMainNorm || !baselineMainNorm.includes(n40));
     }) || headCandidates[0] || '';
     const promptHead = headPick.slice(0, 48);
-    const endMarker = '(Answer [Current Question] directly; do not repeat bracketed headers above)';
+    const endMarker = '（请直接回答「当前问题」，不要复述上方方括号标题）';
     const baselineMarkerCount = baselineMainText ? (baselineMainText.split(endMarker).length - 1) : 0;
     const baselineNeedleCount = (baselineMainText && promptNeedle) ? (baselineMainText.split(promptNeedle).length - 1) : 0;
     const baselineHeadCount = (baselineMainText && promptHead) ? (baselineMainText.split(promptHead).length - 1) : 0;
-    const busyRe = /Researching\s+\w+|Searching\s+for\b|Searching|Retrieving|Reading|Parsing|Loading|Generating|Processing|Thinking|Working/gi;
+    const busyRe = /Researching\s+\w+|Searching\s+for\b|正在搜索|正在联网搜索|正在检索|正在读取|正在解析|正在加载|正在生成|正在处理|努力思考中|努力工作中/gi;
     const baselineBodyBusyCount = ((document.body && document.body.innerText) ? (document.body.innerText.match(busyRe) || []).length : 0);
 
     if (window.__maamNet) {
@@ -2503,7 +2503,7 @@ fn build_group_send_js(adapter: &SiteAdapterConfig, job_id: &str, prompt_text: &
       if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return false;
       if (!isVisibleEl(b, 16, 16)) return false;
       const label = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '') + ' ' + (b.getAttribute('data-testid') || '') + ' ' + (b.innerText || '')).trim().toLowerCase();
-      if (/stop|attach|upload|voice|mic|record|menu|dictat|model/.test(label)) return false;
+      if (/stop|停止|attach|upload|voice|mic|record|menu|上传|附件|附加|语音|录音|听写|dictat|模型/.test(label)) return false;
       return true;
     };
 
@@ -2539,7 +2539,7 @@ fn build_group_send_js(adapter: &SiteAdapterConfig, job_id: &str, prompt_text: &
         for (const b of btns) {
           if (!isUsableSendBtn(b)) continue;
           const label = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '') + ' ' + (b.getAttribute('data-testid') || '') + ' ' + (b.innerText || '')).trim().toLowerCase();
-          if (b.getAttribute('type') === 'submit' || /send|submit|ask/.test(label)) {
+          if (b.getAttribute('type') === 'submit' || /send|submit|发送|提交|提问/.test(label)) {
             return b;
           }
         }
@@ -2550,7 +2550,7 @@ fn build_group_send_js(adapter: &SiteAdapterConfig, job_id: &str, prompt_text: &
           const btns = Array.from(near.querySelectorAll('button, [role="button"]')).filter((b) => {
             if (!isUsableSendBtn(b)) return false;
             const label = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '') + ' ' + (b.getAttribute('data-testid') || '') + ' ' + (b.innerText || '')).trim().toLowerCase();
-            if (/plus|add|new|history/.test(label)) return false;
+            if (/plus|add|新建|历史/.test(label)) return false;
             return Boolean(b.querySelector('svg'));
           });
           if (btns.length > 0) return btns[btns.length - 1];
@@ -2643,7 +2643,7 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
     const jobId = __JOB_ID__;
     const job = window.__maamGroupJobs && window.__maamGroupJobs[jobId];
     if (!job) {
-      return JSON.stringify({ state: 'error', text: '', error: 'Page refreshed or task context was lost' });
+      return JSON.stringify({ state: 'error', text: '', error: '页面已刷新或任务上下文已丢失' });
     }
 
     const isVisibleEl = (el, minW = 16, minH = 12) => {
@@ -2673,12 +2673,12 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
         if (box.closest && box.closest('nav, aside')) continue;
         if (!isVisibleEl(box, 120, 60)) continue;
         const txt = (box.innerText || '').trim();
-        if (!/approve|authorize|permission/i.test(txt)) continue;
+        if (!/授权|允许|始终允许|批准|请求访问|权限|approve|authorize|permission/i.test(txt)) continue;
         const btns = box.querySelectorAll('button, [role="button"]');
         for (const b of btns) {
           if (!isVisibleEl(b, 20, 16) || b.disabled) continue;
           const label = ((b.innerText || b.getAttribute('aria-label') || '') + '').trim();
-          if (/^(allow|allow once|always allow|approve|authorize)$/i.test(label)) {
+          if (/^(允许|始终允许|本次允许|批准|确认授权|同意|allow|allow once|always allow|approve|authorize)$/i.test(label)) {
             return txt.slice(0, 140);
           }
         }
@@ -2694,7 +2694,7 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
 
     const authReason = findAuthPrompt();
     if (authReason) {
-      return JSON.stringify({ state: 'needs_auth', text: job.lastText || '', error: 'Authorization confirmation triggered; please open the account page, click Allow, and retry' });
+      return JSON.stringify({ state: 'needs_auth', text: job.lastText || '', error: '该账号触发授权确认，请前往原生页面点击允许后重试' });
     }
 
     const isInteractiveBtn = (b) => {
@@ -2707,7 +2707,7 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
     const sendBtns = Array.from(document.querySelectorAll('button, [role="button"]')).filter((b) => {
       if (!isInteractiveBtn(b)) return false;
       const t = (b.innerText || b.getAttribute('aria-label') || b.getAttribute('title') || b.getAttribute('data-testid') || '').trim();
-      return /^(Send|Send message)$/i.test(t);
+      return /^(发送|发送消息|Send|Send message)$/i.test(t);
     });
     const overlapsSendBtn = (el) => {
       if (!el || !sendBtns.length) return false;
@@ -2720,7 +2720,7 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
     };
 
     const adapterStops = Array.isArray(adapter.stopButtonSelectors) ? adapter.stopButtonSelectors.filter(Boolean) : [];
-    const baseStopSelector = 'button[aria-label*="Stop" i], button[data-testid*="stop" i]';
+    const baseStopSelector = 'button[aria-label*="Stop" i], button[aria-label*="停止"], button[data-testid*="stop" i]';
     const stopSelector = adapterStops.length ? adapterStops.join(', ') + ', ' + baseStopSelector : baseStopSelector;
     let domGenerating = false;
     let stopEls = [];
@@ -2736,7 +2736,7 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
       for (const b of allBtns) {
         if (!isInteractiveBtn(b) || overlapsSendBtn(b)) continue;
         const txt = (b.innerText || b.getAttribute('aria-label') || b.getAttribute('title') || '').trim();
-        if (/^(Stop|Stop generating)$/i.test(txt)) {
+        if (/^(停止|停止生成|Stop|Stop generating)$/i.test(txt)) {
           domGenerating = true;
           break;
         }
@@ -2817,7 +2817,7 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
       }
     }
 
-    const busyRe = /Researching\s+\w+|Searching\s+for\b|Searching|Retrieving|Reading|Parsing|Loading|Generating|Processing|Thinking|Working/gi;
+    const busyRe = /Researching\s+\w+|Searching\s+for\b|正在搜索|正在联网搜索|正在检索|正在读取|正在解析|正在加载|正在生成|正在处理|努力思考中|努力工作中/gi;
     const curBodyBusyCount = ((document.body && document.body.innerText) ? (document.body.innerText.match(busyRe) || []).length : 0);
     if (curBodyBusyCount > (job.baselineBodyBusyCount || 0)) {
       domGenerating = true;
@@ -2826,33 +2826,37 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
     const extraWords = Array.isArray(adapter.transientStatusWords)
       ? adapter.transientStatusWords.map((w) => String(w || '').trim()).filter(Boolean)
       : [];
-    const extraIdleRe = /^(?:Idle|Connected|Read|Message|Idle|Hark|Muse)$/i;
+    const extraIdleRe = /^(?:空闲中|已连接|已阅读|消息|Idle|Connected|Hark|Muse)$/i;
     let statusBusy = false;
     let progressText = '';
-    const isIdleOnlyStatus = (s) => /^(?:(?:Muse|Hark|Idle|Connected|Read|Message)[….\s]*)+$/i.test((s || '').trim());
+    const isIdleOnlyStatus = (s) => /^(?:(?:Muse|Hark|空闲中|已连接|已阅读|消息|Idle|Connected)[….\s]*)+$/i.test((s || '').trim());
     const isTransientStatusText = (s) => {
       const t = (s || '').trim();
       if (!t) return false;
       if (extraWords.some((w) => t === w || t === ('Muse\n' + w) || t === ('Hark\n' + w))) {
         return true;
       }
-      return /^(?:(?:Muse|Hark)[ \t\r\n]+(?:Thinking|Warming\s*up|Sending|Still\s*sending|Working|Searching|Researching|Replying|Retrieving|Loading|Idle|Connected|Read|Message)[….\s]*|(?:Muse|Hark)[ \t\r\n]*|(?:Thinking|Warming\s*up|Sending|Still\s*sending|Working|Searching|Researching|Replying|Retrieving|Loading|Idle|Connected|Read|Message)[….\s]*)+$/i.test(t);
+      return /^(?:(?:Muse|Hark)[ \t\r\n]+(?:正在[\u4e00-\u9fa5]{1,10}|[\u4e00-\u9fa5]{1,8}中|已连接|已阅读|消息|Thinking|Warming\s*up|Sending|Working|Searching|Researching|Replying|Retrieving|Loading|Idle|Connected)[….\s]*|(?:Muse|Hark)[ \t\r\n]*|(?:正在预热|预热中|空闲中|已连接|连接中|正在连接|仍在发送中|发送中|努力工作中|工作中|努力思考中|正在思考|思考中|正在搜索|正在搜索网页|正在联网搜索|搜索中|正在检索|检索中|正在回复|回复中|正在分析|分析中|正在查询|查询中|正在处理|处理中|正在生成|生成中|正在准备|准备中|加载中|待命中|已阅读|消息|Thinking|Warming\s*up|Sending|Working|Searching|Researching|Replying|Retrieving|Loading|Idle|Connected)[….\s]*)+$/i.test(t);
     };
     const isTransientProgressOnly = (txt) => {
       const s = (txt || '').trim();
       if (!s) return false;
       if (isTransientStatusText(s)) return !isIdleOnlyStatus(s);
-      const lines = s.split(/\r?\n/).map((l) => l.trim().replace(/[….\s]+$/g, '')).filter(Boolean);
+      const lines = s.split(/\r?\n/).map((l) => l.trim().replace(/[。….\s]+$/g, '')).filter(Boolean);
       if (lines.length === 0 || lines.length > 3 || s.length > 100) return false;
       return lines.every((l) =>
         /^(?:Muse|Hark|ChatGPT|Claude|Gemini|DeepSeek)$/i.test(l)
-        || /^(?:Searching|Researching|Thinking|Analyzing|Reading|Browsing|Generating|Loading|Fetching|Parsing|Opening|Merging|Synthesizing|Processing|Preparing|Running|Calling|Executing|Working|Warming\s*up|Sending|Still\s*sending|Retrieving|Checking|Reviewing|Drafting|Writing|Planning|Summarizing|Verifying|Evaluating)\b[^\n.!?]{0,70}$/i.test(l)
+        || /^(?:正在|努力|准备|开始)[^\n。！？!?]{1,32}$/.test(l)
+        || /^[\u4e00-\u9fa5A-Za-z0-9 _\-]{1,18}中$/.test(l)
+        || /^(?:正在|努力|开始)?(?:搜索|联网搜索|检索|查询|思考|深度思考|分析|阅读|读取|读入|解析|打开|下载|提取|整合|合并|修订|完善|优化|确认|等待|接收|获取|拉取|同步|写入|保存|浏览|整理|生成|处理|准备|加载|连接|预热|调用|执行|工作|研究|检查|审阅|评审|核对|评估|起草|撰写|编写|规划|制定|综合|汇总|梳理|对比|查看|构思|草拟|校验|复核|总结)[^\n。！？!?]{0,30}$/.test(l)
+        || /^(?:已(?:搜索|阅读|读取|检索|解析|接收|获取|加载|打开|提取|合并|整合|浏览|思考|检查|审阅|核对)[^\n。！？!?]{0,24})$/.test(l)
+        || /^(?:Searching|Researching|Thinking|Analyzing|Reading|Browsing|Generating|Loading|Fetching|Parsing|Opening|Merging|Synthesizing|Processing|Preparing|Running|Calling|Executing|Working|Warming\s*up|Sending|Retrieving|Checking|Reviewing|Drafting|Writing|Planning|Summarizing|Verifying|Evaluating)\b[^\n.!?]{0,70}$/i.test(l)
       );
     };
     const escRe = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const cleanChrome = (txt) => {
       let s = (txt || '')
-        .replace(/(\r?\n\s*(Copy|Copy code|Regenerate|Retry|Share|Edit|Like|Dislike)\s*)+$/gi, '')
+        .replace(/(\r?\n\s*(复制|Copy|Copy code|Regenerate|重新生成|重试|Retry|Share|分享|Edit|编辑|Like|Dislike)\s*)+$/gi, '')
         .trim();
       if (isTransientProgressOnly(s)) {
         statusBusy = true;
@@ -2863,14 +2867,14 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
         if (!isIdleOnlyStatus(s) && !extraIdleRe.test(s)) statusBusy = true;
         return '';
       }
-      const leadStatusRe = /^(?:(?:Muse|Hark)\s*\r?\n+|(?:Thinking[.\s]*|Searching[.\s]*|Reading[.\s]*|Thought for \d+s?)\s*\r?\n+)+/i;
+      const leadStatusRe = /^(?:(?:Muse|Hark)\s*\r?\n+|(?:正在预热|预热中|空闲中|仍在发送中|发送中|正在搜索网页|正在联网搜索|正在搜索|搜索中|正在思考|思考中|读取中|解析中|处理中|生成中|正在[^\r\n。！？!?]{1,28}[。….]?|已(?:搜索|阅读|读取|检索|解析)[^\r\n]{0,20}[。….]?|Thinking[.\s]*|Searching[.\s]*|Reading[.\s]*|Thought for \d+s?)\s*\r?\n+)+/i;
       s = s.replace(leadStatusRe, '').trim();
-      const leadSpeakerRe = /^(?:(?:Gemini|ChatGPT|Claude|DeepSeek|Grok|Kimi)\s*(?:said|says)\s*(?::\s*\r?\n+|:\s*|\r?\n+))+/i;
+      const leadSpeakerRe = /^(?:(?:Gemini|ChatGPT|Claude|DeepSeek|Grok|Kimi)\s*(?:说|said|says)\s*[:：]?\s*\r?\n+|(?:Gemini|ChatGPT|Claude|DeepSeek|Grok|Kimi)\s*(?:说|said|says)\s*[:：]\s*)+/i;
       s = s.replace(leadSpeakerRe, '').trim();
-      if (/^(?:Gemini|ChatGPT|Claude|DeepSeek|Grok|Kimi)\s*(?:said|says)\s*:?$/i.test(s)) {
+      if (/^(?:Gemini|ChatGPT|Claude|DeepSeek|Grok|Kimi)\s*(?:说|said|says)\s*[:：]?$/i.test(s)) {
         return '';
       }
-      const tailRe = /(?:(?:Muse|Hark)[ \t\r\n]+(?:Thinking|Warming\s*up|Sending|Still\s*sending|Working|Searching|Researching|Replying|Retrieving|Loading|Idle|Connected|Read)(?:[ \t\r\n]+Message)?)+$|(?:\r?\n|\s|^)(?:Muse|Hark|Connected|Connecting|Warming\s*up|Idle|Still\s*sending|Sending|Working|Thinking|Searching|Retrieving|Replying|Analyzing|Processing|Generating|Preparing|Loading|Message|Stop|Send|Read|Message\s*Hark|Attach\s*files|Dictate|Add\s*attachment|Send\s*message|React|Share\s*page|More\s*options|Go to Ideas|Customize your Feed|\d{1,2}:\d{2})$/i;
+      const tailRe = /(?:(?:Muse|Hark)[ \t\r\n]+(?:正在[\u4e00-\u9fa5]{1,10}|[\u4e00-\u9fa5]{1,8}中|已连接|已阅读|消息|Thinking|Warming\s*up|Sending|Working|Searching|Researching|Replying|Retrieving|Loading|Idle|Connected)(?:[ \t\r\n]+消息)?)+$|(?:\r?\n|\s|^)(?:Muse|Hark|已连接|连接中|正在连接|正在预热|预热中|空闲中|仍在发送中|发送中|努力工作中|工作中|努力思考中|正在思考|思考中|正在搜索|正在搜索网页|搜索中|正在检索|检索中|正在回复|回复中|正在分析|分析中|正在查询|查询中|正在处理|处理中|正在生成|生成中|正在准备|准备中|加载中|待命中|消息|停止|发送|Sending|已阅读|给\s*Hark\s*发消息|附加文件|开始听写|添加附件|发送消息|留下心情|共享页面|更多选项|Go to Ideas|Customize your Feed|\d{1,2}:\d{2})$/i;
       for (let k = 0; k < 10; k++) {
         let next = s.replace(tailRe, '').trim();
         for (const ew of extraWords) {
@@ -2902,9 +2906,9 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
       const nt = normWs(s);
       if (nt.length >= 12 && promptNormWs.includes(nt)) return true;
       if (job.promptHead && s.includes(job.promptHead) && s.length <= promptNorm.length + 120) return true;
-      if (promptNorm.startsWith('[Stage Requirement]') && s.startsWith('[Stage Requirement]') && s.length <= promptNorm.length + 120) return true;
+      if (promptNorm.startsWith('[阶段要求]') && s.startsWith('[阶段要求]') && s.length <= promptNorm.length + 120) return true;
       if (job.promptNeedle && s === job.promptNeedle && s.length <= promptNorm.length + 12) return true;
-      if ((s.includes('do not repeat bracketed headers above') || s.includes('do not repeat protocol tags above')) && (s.includes('[Current Question]') || s.includes('[User Question]') || s.includes('[Current Group Message]'))) return true;
+      if ((s.includes('不要复述上方方括号标题') || s.includes('不要重复上方协议标签') || s.includes('不要重复以上协议标签')) && (s.includes('[当前问题]') || s.includes('[用户问题]') || s.includes('[当前群聊发言]'))) return true;
       return false;
     };
 
@@ -2984,7 +2988,7 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
     const stripTailLite = (raw) => {
       let s = (raw || '').trim();
       for (let k = 0; k < 6; k++) {
-        const next = s.replace(/(?:\r?\n|\s|^)(?:\d{1,2}:\d{2}|Muse|Hark|Read|Sent|Connected|Idle|Copy)$/i, '').trim();
+        const next = s.replace(/(?:\r?\n|\s|^)(?:\d{1,2}:\d{2}|Muse|Hark|已阅读|已发送|已连接|空闲中|复制|Copy)$/i, '').trim();
         if (next === s) break;
         s = next;
       }
@@ -3039,7 +3043,7 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
     const allNodes = rawNodeList.filter((el) => !isExcluded(el) && !isMessageWrapper(el) && isVisibleEl(el, 20, 12));
 
     const fullMain = extractCleanText(searchRoot, true);
-    const endMarker = '(Answer [Current Question] directly; do not repeat bracketed headers above)';
+    const endMarker = '（请直接回答「当前问题」，不要复述上方方括号标题）';
     const markerIdx = fullMain.lastIndexOf(endMarker);
     const needleIdx = job.promptNeedle ? fullMain.lastIndexOf(job.promptNeedle) : -1;
     const curMarkerCount = fullMain ? (fullMain.split(endMarker).length - 1) : 0;
@@ -3095,7 +3099,7 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
 
     let userTurnBox = userAnchorEl;
     if (userTurnBox) {
-      const trivialSiblingRe = /^(?:\d{1,2}:\d{2}|👍|❤️|😂|🎉|Copy|Edit|Retry|Sent|Read)$/i;
+      const trivialSiblingRe = /^(?:\d{1,2}:\d{2}|👍|❤️|😂|🎉|复制|编辑|重试|Copy|Edit|Retry|已发送|已读)$/i;
       let cur = userTurnBox.parentElement;
       while (cur && cur !== searchRoot && cur !== chatCol && cur !== document.body) {
         if (composerBar && cur.contains(composerBar)) break;
@@ -3301,8 +3305,8 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
       const trimmedLines = job.lastText.trim().split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
       const lastLine = trimmedLines.length ? trimmedLines[trimmedLines.length - 1] : '';
       const looksIncomplete =
-        (job.lastText.length < 24 && !/[.!?]$/.test(job.lastText))
-        || /(?:[:\-—*•]|^(?:#{1,6}\s+|\d+[.)]\s*)[^\n.!?]{1,28})$/.test(lastLine);
+        (job.lastText.length < 24 && !/[。！？.!?]$/.test(job.lastText))
+        || /(?:[:：\-—*•]|^(?:#{1,6}\s+|\d+[.、]\s*)[^\n。！？.!?]{1,28})$/.test(lastLine);
       const neededStableMs = isAsyncAgent
         ? (looksIncomplete ? 9000 : (job.lastText.length < 40 ? 6000 : 4500))
         : (looksIncomplete ? 3600 : (job.lastText.length < 24 ? 1800 : 1400));
@@ -3326,14 +3330,14 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
     if (!isGenerating && fatalChatNet && (now - (fatalChatNet.updatedAt || fatalChatNet.startedAt)) >= 2500) {
       cleanupJob();
       const msg = (fatalChatNet.status === 401 || fatalChatNet.status === 403)
-        ? ('Target site authentication expired (HTTP ' + fatalChatNet.status + '); please sign in again in the account tab')
+        ? ('目标站点鉴权失效（HTTP ' + fatalChatNet.status + '），请前往该账号页面重新登录')
         : fatalChatNet.status === 429
-          ? 'Target site rate-limited (HTTP 429); please retry shortly'
-          : ('Target API error (HTTP ' + fatalChatNet.status + (fatalChatNet.errorSnippet ? ': ' + fatalChatNet.errorSnippet : '') + ')');
+          ? '触发目标站点限流（HTTP 429），请稍后点击重试'
+          : ('目标接口报错（HTTP ' + fatalChatNet.status + (fatalChatNet.errorSnippet ? '：' + fatalChatNet.errorSnippet : '') + '）');
       return JSON.stringify({ state: 'error', text: '', error: msg });
     }
 
-    const stuckStillSending = Boolean(progressText && progressText.includes('Still sending') && elapsedMs >= 15000);
+    const stuckStillSending = Boolean(progressText && progressText.includes('仍在发送中') && elapsedMs >= 15000);
     if (stuckStillSending) {
       cleanupJob();
       return JSON.stringify({ state: 'stalled_retry', text: '' });
@@ -3341,8 +3345,8 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
 
     if (isAsyncAgent && !job.lastText && !progressText && sentIntoDom && elapsedMs >= 7000) {
       progressText = okPost
-        ? ('Server received request (HTTP ' + okPost.status + '), waiting for async reply…')
-        : 'Message sent, waiting for server response…';
+        ? ('服务端已接收（HTTP ' + okPost.status + '），等待异步回复…')
+        : '消息已发出，等待服务端响应…';
     }
 
     const timedOut = stillUnsent
@@ -3354,12 +3358,12 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
       cleanupJob();
       const waitedSec = Math.round(elapsedMs / 1000);
       const msg = stillUnsent
-        ? 'Message was filled but auto-submit did not trigger; please inspect the input box in the account tab'
+        ? '消息已填入但未能自动触发发送，请前往该账号页面检查输入框'
         : okPost
-          ? ('Server accepted message (HTTP ' + okPost.status + ', waited ' + waitedSec + 's), but returned no reply (connection may have dropped); check page or retry manually')
+          ? ('服务端已接收消息（HTTP ' + okPost.status + '，已等待 ' + waitedSec + ' 秒），但未返回回复（可能服务端静默跳过或长连接中断），可前往查看或手动重试')
           : (!sentIntoDom && !relevantNet.some((e) => e.method === 'POST'))
-            ? 'No outgoing request detected; check account login or network status and retry'
-            : ('No new reply detected after sending (waited ' + waitedSec + 's); check page or retry manually');
+            ? '未检测到发送请求发出，请检查该账号登录或网络状态后重试'
+            : ('发送后未检测到新回复（已等待 ' + waitedSec + ' 秒），可前往查看或手动重试');
       return JSON.stringify({ state: 'error', text: '', error: msg });
     }
 
@@ -3380,7 +3384,7 @@ fn build_group_sync_latest_js(adapter: &SiteAdapterConfig, raw_user_content: &st
   try {
     const adapter = __ADAPTER__;
     const rawUserContent = __QUERY__;
-    const endMarker = '(Answer [Current Question] directly; do not repeat bracketed headers above)';
+    const endMarker = '（请直接回答「当前问题」，不要复述上方方括号标题）';
 
     const isVisibleEl = (el, minW = 16, minH = 12) => {
       if (!el || !el.isConnected) return false;
@@ -3526,38 +3530,42 @@ fn build_group_sync_latest_js(adapter: &SiteAdapterConfig, raw_user_content: &st
     const extraWords = Array.isArray(adapter.transientStatusWords)
       ? adapter.transientStatusWords.map((w) => String(w || '').trim()).filter(Boolean)
       : [];
-    const isIdleOnlyStatus = (s) => /^(?:(?:Muse|Hark|Idle|Connected|Read|Message)[….\s]*)+$/i.test((s || '').trim());
+    const isIdleOnlyStatus = (s) => /^(?:(?:Muse|Hark|空闲中|已连接|已阅读|消息|Idle|Connected)[….\s]*)+$/i.test((s || '').trim());
     const isTransientStatusText = (s) => {
       const t = (s || '').trim();
       if (!t) return false;
       if (extraWords.some((w) => t === w || t === ('Muse\n' + w) || t === ('Hark\n' + w))) {
         return true;
       }
-      return /^(?:(?:Muse|Hark)[ \t\r\n]+(?:Thinking|Warming\s*up|Sending|Still\s*sending|Working|Searching|Researching|Replying|Retrieving|Loading|Idle|Connected|Read|Message)[….\s]*|(?:Muse|Hark)[ \t\r\n]*|(?:Thinking|Warming\s*up|Sending|Still\s*sending|Working|Searching|Researching|Replying|Retrieving|Loading|Idle|Connected|Read|Message)[….\s]*)+$/i.test(t);
+      return /^(?:(?:Muse|Hark)[ \t\r\n]+(?:正在[\u4e00-\u9fa5]{1,10}|[\u4e00-\u9fa5]{1,8}中|已连接|已阅读|消息|Thinking|Warming\s*up|Sending|Working|Searching|Researching|Replying|Retrieving|Loading|Idle|Connected)[….\s]*|(?:Muse|Hark)[ \t\r\n]*|(?:正在预热|预热中|空闲中|已连接|连接中|正在连接|仍在发送中|发送中|努力工作中|工作中|努力思考中|正在思考|思考中|正在搜索|正在搜索网页|正在联网搜索|搜索中|正在检索|检索中|正在回复|回复中|正在分析|分析中|正在查询|查询中|正在处理|处理中|正在生成|生成中|正在准备|准备中|加载中|待命中|已阅读|消息|Thinking|Warming\s*up|Sending|Working|Searching|Researching|Replying|Retrieving|Loading|Idle|Connected)[….\s]*)+$/i.test(t);
     };
     const isTransientProgressOnly = (txt) => {
       const s = (txt || '').trim();
       if (!s) return false;
       if (isTransientStatusText(s)) return !isIdleOnlyStatus(s);
-      const lines = s.split(/\r?\n/).map((l) => l.trim().replace(/[….\s]+$/g, '')).filter(Boolean);
+      const lines = s.split(/\r?\n/).map((l) => l.trim().replace(/[。….\s]+$/g, '')).filter(Boolean);
       if (lines.length === 0 || lines.length > 3 || s.length > 100) return false;
       return lines.every((l) =>
         /^(?:Muse|Hark|ChatGPT|Claude|Gemini|DeepSeek)$/i.test(l)
-        || /^(?:Searching|Researching|Thinking|Analyzing|Reading|Browsing|Generating|Loading|Fetching|Parsing|Opening|Merging|Synthesizing|Processing|Preparing|Running|Calling|Executing|Working|Warming\s*up|Sending|Still\s*sending|Retrieving|Checking|Reviewing|Drafting|Writing|Planning|Summarizing|Verifying|Evaluating)\b[^\n.!?]{0,70}$/i.test(l)
+        || /^(?:正在|努力|准备|开始)[^\n。！？!?]{1,32}$/.test(l)
+        || /^[\u4e00-\u9fa5A-Za-z0-9 _\-]{1,18}中$/.test(l)
+        || /^(?:正在|努力|开始)?(?:搜索|联网搜索|检索|查询|思考|深度思考|分析|阅读|读取|读入|解析|打开|下载|提取|整合|合并|修订|完善|优化|确认|等待|接收|获取|拉取|同步|写入|保存|浏览|整理|生成|处理|准备|加载|连接|预热|调用|执行|工作|研究|检查|审阅|评审|核对|评估|起草|撰写|编写|规划|制定|综合|汇总|梳理|对比|查看|构思|草拟|校验|复核|总结)[^\n。！？!?]{0,30}$/.test(l)
+        || /^(?:已(?:搜索|阅读|读取|检索|解析|接收|获取|加载|打开|提取|合并|整合|浏览|思考|检查|审阅|核对)[^\n。！？!?]{0,24})$/.test(l)
+        || /^(?:Searching|Researching|Thinking|Analyzing|Reading|Browsing|Generating|Loading|Fetching|Parsing|Opening|Merging|Synthesizing|Processing|Preparing|Running|Calling|Executing|Working|Warming\s*up|Sending|Retrieving|Checking|Reviewing|Drafting|Writing|Planning|Summarizing|Verifying|Evaluating)\b[^\n.!?]{0,70}$/i.test(l)
       );
     };
     const escRe = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const cleanChrome = (txt) => {
       let s = (txt || '')
-        .replace(/(\r?\n\s*(Copy|Copy code|Regenerate|Retry|Share|Edit|Like|Dislike)\s*)+$/gi, '')
+        .replace(/(\r?\n\s*(复制|Copy|Copy code|Regenerate|重新生成|重试|Retry|Share|分享|Edit|编辑|Like|Dislike)\s*)+$/gi, '')
         .trim();
       if (isTransientProgressOnly(s) || isTransientStatusText(s)) return '';
-      const leadStatusRe = /^(?:(?:Muse|Hark)\s*\r?\n+|(?:Thinking[.\s]*|Searching[.\s]*|Reading[.\s]*|Thought for \d+s?)\s*\r?\n+)+/i;
+      const leadStatusRe = /^(?:(?:Muse|Hark)\s*\r?\n+|(?:正在预热|预热中|空闲中|仍在发送中|发送中|正在搜索网页|正在联网搜索|正在搜索|搜索中|正在思考|思考中|读取中|解析中|处理中|生成中|正在[^\r\n。！？!?]{1,28}[。….]?|已(?:搜索|阅读|读取|检索|解析)[^\r\n]{0,20}[。….]?|Thinking[.\s]*|Searching[.\s]*|Reading[.\s]*|Thought for \d+s?)\s*\r?\n+)+/i;
       s = s.replace(leadStatusRe, '').trim();
-      const leadSpeakerRe = /^(?:(?:Gemini|ChatGPT|Claude|DeepSeek|Grok|Kimi)\s*(?:said|says)\s*(?::\s*\r?\n+|:\s*|\r?\n+))+/i;
+      const leadSpeakerRe = /^(?:(?:Gemini|ChatGPT|Claude|DeepSeek|Grok|Kimi)\s*(?:说|said|says)\s*[:：]?\s*\r?\n+|(?:Gemini|ChatGPT|Claude|DeepSeek|Grok|Kimi)\s*(?:说|said|says)\s*[:：]\s*)+/i;
       s = s.replace(leadSpeakerRe, '').trim();
-      if (/^(?:Gemini|ChatGPT|Claude|DeepSeek|Grok|Kimi)\s*(?:said|says)\s*:?$/i.test(s)) return '';
-      const tailRe = /(?:(?:Muse|Hark)[ \t\r\n]+(?:Thinking|Warming\s*up|Sending|Still\s*sending|Working|Searching|Researching|Replying|Retrieving|Loading|Idle|Connected|Read)(?:[ \t\r\n]+Message)?)+$|(?:\r?\n|\s|^)(?:Muse|Hark|Connected|Connecting|Warming\s*up|Idle|Still\s*sending|Sending|Working|Thinking|Searching|Retrieving|Replying|Analyzing|Processing|Generating|Preparing|Loading|Message|Stop|Send|Read|Message\s*Hark|Attach\s*files|Dictate|Add\s*attachment|Send\s*message|React|Share\s*page|More\s*options|Go to Ideas|Customize your Feed|\d{1,2}:\d{2})$/i;
+      if (/^(?:Gemini|ChatGPT|Claude|DeepSeek|Grok|Kimi)\s*(?:说|said|says)\s*[:：]?$/i.test(s)) return '';
+      const tailRe = /(?:(?:Muse|Hark)[ \t\r\n]+(?:正在[\u4e00-\u9fa5]{1,10}|[\u4e00-\u9fa5]{1,8}中|已连接|已阅读|消息|Thinking|Warming\s*up|Sending|Working|Searching|Researching|Replying|Retrieving|Loading|Idle|Connected)(?:[ \t\r\n]+消息)?)+$|(?:\r?\n|\s|^)(?:Muse|Hark|已连接|连接中|正在连接|正在预热|预热中|空闲中|仍在发送中|发送中|努力工作中|工作中|努力思考中|正在思考|思考中|正在搜索|正在搜索网页|搜索中|正在检索|检索中|正在回复|回复中|正在分析|分析中|正在查询|查询中|正在处理|处理中|正在生成|生成中|正在准备|准备中|加载中|待命中|消息|停止|发送|Sending|已阅读|给\s*Hark\s*发消息|附加文件|开始听写|添加附件|发送消息|留下心情|共享页面|更多选项|Go to Ideas|Customize your Feed|\d{1,2}:\d{2})$/i;
       for (let k = 0; k < 10; k++) {
         let next = s.replace(tailRe, '').trim();
         for (const ew of extraWords) {
@@ -3585,8 +3593,8 @@ fn build_group_sync_latest_js(adapter: &SiteAdapterConfig, raw_user_content: &st
       if (rawQ && s === rawQ) return true;
       const ns = normWs(s);
       if (rawQNorm && ns.length >= 12 && rawQNorm.includes(ns)) return true;
-      if ((s.includes('do not repeat bracketed headers above') || s.includes('do not repeat protocol tags above')) && (s.includes('[Current Question]') || s.includes('[User Question]') || s.includes('[Current Group Message]'))) return true;
-      if (s.startsWith('[Stage Requirement]') && s.includes(endMarker)) return true;
+      if ((s.includes('不要复述上方方括号标题') || s.includes('不要重复上方协议标签') || s.includes('不要重复以上协议标签')) && (s.includes('[当前问题]') || s.includes('[用户问题]') || s.includes('[当前群聊发言]'))) return true;
+      if (s.startsWith('[阶段要求]') && s.includes(endMarker)) return true;
       return false;
     };
 
@@ -3624,7 +3632,7 @@ fn build_group_sync_latest_js(adapter: &SiteAdapterConfig, raw_user_content: &st
     if (!userAnchorEl) {
       for (let i = allNodes.length - 1; i >= 0; i--) {
         const rawT = getNodeText(allNodes[i]);
-        if (rawT && (rawT.includes(endMarker) || rawT.includes('[Current Question]') || rawT.includes('[Stage Requirement]'))) {
+        if (rawT && (rawT.includes(endMarker) || rawT.includes('[当前问题]') || rawT.includes('[阶段要求]'))) {
           userAnchorEl = allNodes[i];
           break;
         }
@@ -3637,7 +3645,7 @@ fn build_group_sync_latest_js(adapter: &SiteAdapterConfig, raw_user_content: &st
             const p = tNode.parentElement;
             if (!p || isExcluded(p)) continue;
             const v = (tNode.nodeValue || '').trim();
-            if (v && (v.includes(endMarker) || v.includes('[Current Question]') || v.includes('[Stage Requirement]'))) {
+            if (v && (v.includes(endMarker) || v.includes('[当前问题]') || v.includes('[阶段要求]'))) {
               userAnchorEl = p;
             }
           }
@@ -3647,7 +3655,7 @@ fn build_group_sync_latest_js(adapter: &SiteAdapterConfig, raw_user_content: &st
 
     let userTurnBox = userAnchorEl;
     if (userTurnBox) {
-      const trivialSiblingRe = /^(?:\d{1,2}:\d{2}|👍|❤️|😂|🎉|Copy|Edit|Retry|Sent|Read)$/i;
+      const trivialSiblingRe = /^(?:\d{1,2}:\d{2}|👍|❤️|😂|🎉|复制|编辑|重试|Copy|Edit|Retry|已发送|已读)$/i;
       let cur = userTurnBox.parentElement;
       while (cur && cur !== searchRoot && cur !== chatCol && cur !== document.body) {
         if (composerBar && cur.contains(composerBar)) break;
@@ -3747,7 +3755,7 @@ fn build_group_sync_latest_js(adapter: &SiteAdapterConfig, raw_user_content: &st
         if (userTurnBox && isBeforeUserAnchor(el)) continue;
         if (el.getAttribute('data-message-author-role') === 'user' || el.getAttribute('data-role') === 'user') continue;
         const rawT = getNodeText(el);
-        if (!rawT || rawT.includes('[Stage Requirement]') || rawT.includes(endMarker) || (qNeedle && rawT.includes(qNeedle))) continue;
+        if (!rawT || rawT.includes('[阶段要求]') || rawT.includes(endMarker) || (qNeedle && rawT.includes(qNeedle))) continue;
         const t = cleanChrome(rawT);
         if (!t || isPromptOverlap(t)) continue;
         text = t;
@@ -3758,7 +3766,7 @@ fn build_group_sync_latest_js(adapter: &SiteAdapterConfig, raw_user_content: &st
     return JSON.stringify({
       ok: Boolean(text),
       text: text || '',
-      error: text ? '' : 'No syncable assistant reply detected on the current page',
+      error: text ? '' : '未在当前页面检测到可同步的助手回复',
     });
   } catch (err) {
     return JSON.stringify({ ok: false, text: '', error: String(err) });
@@ -3856,18 +3864,16 @@ struct AccountQuotaEval {
 
 #[cfg_attr(not(desktop), allow(dead_code))]
 fn is_quota_value_depleted(val: &str) -> bool {
-  let upper = val.to_ascii_uppercase();
-  upper.contains("EXHAUSTED")
-    || upper.contains("DEPLETED")
-    || upper.contains("FULL")
-    || upper.contains("REACHED")
-    || upper.contains("REMAINING 0")
-    || upper.contains("REMAINING0")
+  val.contains("用尽")
+    || val.contains("耗尽")
+    || val.contains("DEPLETED")
+    || val.contains("剩余 0")
+    || val.contains("剩余0")
 }
 
 #[cfg_attr(not(desktop), allow(dead_code))]
 fn is_quota_value_low(val: &str) -> bool {
-  val.to_ascii_uppercase().contains("LOW")
+  val.contains("偏低") || val.contains("LOW")
 }
 
 #[cfg_attr(not(desktop), allow(dead_code))]
@@ -3893,7 +3899,7 @@ fn evaluate_account_quota(acc: &AccountRecord) -> AccountQuotaEval {
         || is_quota_value_low(extra_val));
     let extra_is_cap = d.extra_label.as_deref().is_some_and(|lbl| {
       let lower = lbl.to_ascii_lowercase();
-      lower.contains("month") || lower.contains("monthly")
+      lbl.contains('月') || lower.contains("monthly")
     });
 
     if extra_is_cap {
@@ -4161,11 +4167,11 @@ impl SessionManager {
           Self::toggle_main_window(app_cb);
         }
       })
-      .map_err(|e| format!("Invalid shortcut format or already in use by another app: {e}"))?;
+      .map_err(|e| format!("快捷键格式无效或已被其他应用占用: {e}"))?;
       Ok(true)
     })
     .await
-    .map_err(|e| format!("Failed to apply global shortcut: {e}"))?
+    .map_err(|e| format!("应用全局快捷键中断: {e}"))?
   }
 
   fn snapshot_from_locked(locked: &InnerState) -> ManagerSnapshot {
@@ -4321,7 +4327,7 @@ impl SessionManager {
         if in_cleanup || !exists {
           locked.store.last_committed = None;
           let _ = save_store_atomic(&locked.store_path, &locked.store);
-          locked.notice = Some("Previously selected account no longer exists or was cleared; returned to manager".to_string());
+          locked.notice = Some("上次记录的账号键不存在或已清理，已回到管理页".to_string());
           None
         } else if !enabled {
           None
@@ -4827,14 +4833,14 @@ impl SessionManager {
     app: &AppHandle,
     raw_provider: &str,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid provider identifier".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
     let next_seq = self.current_seq.fetch_add(1, Ordering::SeqCst) + 1;
 
     #[cfg(desktop)]
     let warm_restore = {
       let mut locked = self.inner.lock().await;
       let spec = resolve_provider(&provider_id)
-        .ok_or_else(|| "Provider configuration not found".to_string())?;
+        .ok_or_else(|| "未找到对应的服务配置".to_string())?;
       locked.active_group_id = None;
       locked.selected_provider_id = provider_id.clone();
       self.hide_foreground_slot(app, next_seq, &mut locked).await;
@@ -4869,7 +4875,7 @@ impl SessionManager {
     {
       let mut locked = self.inner.lock().await;
       let _ = resolve_provider(&provider_id)
-        .ok_or_else(|| "Provider configuration not found".to_string())?;
+        .ok_or_else(|| "未找到对应的服务配置".to_string())?;
       locked.active_group_id = None;
       locked.selected_provider_id = provider_id;
       self.hide_foreground_slot(app, next_seq, &mut locked).await;
@@ -4889,10 +4895,10 @@ impl SessionManager {
     raw_timezone: Option<&str>,
     raw_cookies: Option<&str>,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid provider identifier".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
     let trimmed = raw_alias.trim();
     let (alias, auto_alias) = if trimmed.is_empty() {
-      ("Pending Account".to_string(), true)
+      ("待登录账号".to_string(), true)
     } else {
       (trimmed.to_string(), false)
     };
@@ -4907,15 +4913,15 @@ impl SessionManager {
 
     let (parsed_cookie_specs, cookie_hint, url_opt, spec_enabled_check) = {
       let spec = resolve_provider(&provider_id)
-        .ok_or_else(|| "Provider configuration not found".to_string())?;
+        .ok_or_else(|| "未找到对应的服务配置".to_string())?;
       if !spec.info.enabled {
-        return Err(format!("{} is not yet enabled for embedded accounts", spec.info.name));
+        return Err(format!("{} 当前待接入，暂不支持添加内嵌账号", spec.info.name));
       }
       if let Some(raw_ck) = cookie_raw_opt {
-        let url = Url::parse(&spec.info.entry_url).map_err(|_| "Invalid provider entry URL".to_string())?;
+        let url = Url::parse(&spec.info.entry_url).map_err(|_| "服务入口地址无效".to_string())?;
         let default_host = url
           .host_str()
-          .ok_or_else(|| "Invalid provider entry domain".to_string())?
+          .ok_or_else(|| "服务入口域名无效".to_string())?
           .to_string();
         let specs = platform::parse_imported_cookies(
           raw_ck,
@@ -4934,7 +4940,7 @@ impl SessionManager {
     let (created_key, profile_dir) = {
       let mut locked = self.inner.lock().await;
       if !locked.conflicts.is_empty() {
-        return Err("Please resolve UUID ownership conflicts before adding an account".to_string());
+        return Err("请先处理 UUID 归属冲突后再新增账号".to_string());
       }
 
       let uuid = loop {
@@ -5010,7 +5016,7 @@ impl SessionManager {
       let _ = self.switch_account_internal(app, created_key, false).await?;
       let snap = {
         let mut locked = self.inner.lock().await;
-        locked.notice = Some("Account added using imported cookies".to_string());
+        locked.notice = Some("已通过 Cookie 添加一个账号".to_string());
         Self::snapshot_from_locked(&locked)
       };
       self.emit_snapshot(app, &snap);
@@ -5025,12 +5031,12 @@ impl SessionManager {
     raw_provider: &str,
     raw_proxy_url: &str,
   ) -> Result<ProxyTestResult, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid provider identifier".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
     let entry_url = {
       let locked = self.inner.lock().await;
       let _ = locked;
       resolve_provider(&provider_id)
-        .ok_or_else(|| "Provider configuration not found".to_string())?
+        .ok_or_else(|| "未找到对应的服务配置".to_string())?
         .info
         .entry_url
     };
@@ -5046,27 +5052,27 @@ impl SessionManager {
     raw_proxy_url: Option<&str>,
     raw_timezone: Option<&str>,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid provider identifier".to_string())?;
-    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "Invalid account UUID".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
+    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
     let alias = raw_alias.trim();
     if alias.is_empty()
       && raw_timezone.is_none()
       && (raw_proxy_url.is_none() || !platform::SUPPORTS_ACCOUNT_PROXY)
     {
-      return Err("Account alias cannot be empty".to_string());
+      return Err("账号别名不能为空".to_string());
     }
     let proxy_update = raw_proxy_url.map(platform::parse_account_proxy).transpose()?;
     let timezone_update = raw_timezone.map(platform::parse_account_timezone).transpose()?;
 
     let mut locked = self.inner.lock().await;
     let spec = resolve_provider(&provider_id)
-      .ok_or_else(|| "Provider configuration not found".to_string())?;
+      .ok_or_else(|| "未找到对应的服务配置".to_string())?;
     let index = locked
       .store
       .accounts
       .iter()
       .position(|a| a.provider_id == provider_id && a.uuid == uuid)
-      .ok_or_else(|| "Matching account record not found".to_string())?;
+      .ok_or_else(|| "未找到匹配的账号记录".to_string())?;
     let mut updated = locked.store.accounts[index].clone();
     if !alias.is_empty() {
       updated.alias = alias.to_string();
@@ -5081,7 +5087,7 @@ impl SessionManager {
     let proxy_changed = updated.proxy_url != locked.store.accounts[index].proxy_url;
     let timezone_changed = updated.timezone != locked.store.accounts[index].timezone;
     if (proxy_changed || timezone_changed) && !locked.conflicts.is_empty() {
-      return Err("Please resolve UUID ownership conflicts before updating proxy or timezone".to_string());
+      return Err("请先处理 UUID 归属冲突后再修改代理或时区".to_string());
     }
     if updated == locked.store.accounts[index] {
       return Ok(Self::snapshot_from_locked(&locked));
@@ -5140,34 +5146,34 @@ impl SessionManager {
     raw_provider: &str,
     raw_uuid: &str,
   ) -> Result<(), String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid provider identifier".to_string())?;
-    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "Invalid account UUID".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
+    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
     let key = AccountKey {
       provider_id: provider_id.clone(),
       uuid,
     };
     let locked = self.inner.lock().await;
     if !locked.conflicts.is_empty() {
-      return Err("UUID ownership conflict exists; resolve conflicts first".to_string());
+      return Err("存在 UUID 归属冲突，请先完成归属裁决".to_string());
     }
     if locked.store.pending_cleanup.contains(&key)
       || !locked.store.accounts.iter().any(|account| {
         account.provider_id == key.provider_id && account.uuid == key.uuid
       })
     {
-      return Err("Account verification failed; available account not found".to_string());
+      return Err("账号归属核对失败，未找到可用的账号".to_string());
     }
     let spec = resolve_provider(&provider_id)
-      .ok_or_else(|| "Provider configuration not found".to_string())?;
+      .ok_or_else(|| "未找到对应的服务配置".to_string())?;
     if !spec.info.enabled {
-      return Err("Provider is not yet enabled for embedded views".to_string());
+      return Err("该服务尚未开放应用内嵌".to_string());
     }
-    let url = Url::parse(&spec.info.entry_url).map_err(|_| "Invalid provider entry URL".to_string())?;
+    let url = Url::parse(&spec.info.entry_url).map_err(|_| "服务入口地址无效".to_string())?;
 
     #[cfg(target_os = "macos")]
     {
       drop(locked);
-      let uuid = Uuid::parse_str(&key.uuid).map_err(|_| "Invalid account profile ID".to_string())?;
+      let uuid = Uuid::parse_str(&key.uuid).map_err(|_| "账号资料标识无效".to_string())?;
       let (header, summary) = platform::read_macos_cookies_for_url(app, uuid, url).await?;
       self.apply_cookie_expiry_summary(app, &key, summary).await;
       platform::write_cookie_clipboard(app, header).await
@@ -5189,7 +5195,7 @@ impl SessionManager {
     {
       drop(locked);
       let _ = (app, url);
-      Err("Copying cookies is not supported on this platform".to_string())
+      Err("当前平台不支持复制 Cookie".to_string())
     }
   }
 
@@ -5202,7 +5208,7 @@ impl SessionManager {
       let current_ms = now_ms();
       let cookies = webview
         .cookies_for_url(url)
-        .map_err(|_| "Failed to read account cookies".to_string())?;
+        .map_err(|_| "读取账号 Cookie 失败".to_string())?;
       let mut pairs = Vec::with_capacity(cookies.len());
       let mut metas = Vec::with_capacity(cookies.len());
       for cookie in &cookies {
@@ -5227,7 +5233,7 @@ impl SessionManager {
       Ok((header, summary))
     })
     .await
-    .map_err(|_| "Reading account cookies was interrupted".to_string())?
+    .map_err(|_| "读取账号 Cookie 中断".to_string())?
   }
 
   #[cfg(windows)]
@@ -5239,20 +5245,20 @@ impl SessionManager {
     url: Url,
   ) -> Result<(String, platform::CookieExpirySummary), String> {
     let profile_dir = locked.app_data_dir.join("profiles").join(&key.uuid);
-    let uuid = Uuid::parse_str(&key.uuid).map_err(|_| "Invalid account profile ID".to_string())?;
+    let uuid = Uuid::parse_str(&key.uuid).map_err(|_| "账号资料标识无效".to_string())?;
     let existing = locked.warm_pool.get(key).and_then(|entry| app.get_webview(&entry.webview_label));
     let temporary = existing.is_none();
     let webview = match existing {
       Some(webview) => webview,
       None => {
         if !profile_dir.is_dir() {
-          return Err("No cookies available to copy for this account; sign in first".to_string());
+          return Err("该账号暂无可复制的 Cookie，请先登录".to_string());
         }
         let account = locked.store.accounts.iter().find(|account| {
           account.provider_id == key.provider_id && account.uuid == key.uuid
-        }).ok_or_else(|| "Available account not found".to_string())?;
+        }).ok_or_else(|| "未找到可用的账号".to_string())?;
         let proxy = platform::parse_account_proxy(account.proxy_url.as_deref().unwrap_or_default())?;
-        let window = app.get_window("main").ok_or_else(|| "Main window not found".to_string())?;
+        let window = app.get_window("main").ok_or_else(|| "主窗口不存在".to_string())?;
         let instance_id = self.view_counter.fetch_add(1, Ordering::SeqCst);
         let builder = tauri::webview::WebviewBuilder::new(
           format!("cookie-{instance_id}"),
@@ -5265,7 +5271,7 @@ impl SessionManager {
           platform::with_windows_account_proxy(builder, proxy.as_ref(), &app.config().identifier)?;
         let (position, size) = Self::initial_hidden_child_rect(&window);
         let webview = window.add_child(builder, position, size)
-          .map_err(|_| "Unable to open account session profile; please retry".to_string())?;
+          .map_err(|_| "无法打开该账号的会话资料，请重试".to_string())?;
         let _ = webview.hide();
         webview
       }
@@ -5290,7 +5296,7 @@ impl SessionManager {
     urls: Vec<Url>,
   ) -> Result<Vec<platform::ImportedCookieSpec>, String> {
     let profile_dir = locked.app_data_dir.join("profiles").join(&key.uuid);
-    let uuid = Uuid::parse_str(&key.uuid).map_err(|_| "Invalid account profile ID".to_string())?;
+    let uuid = Uuid::parse_str(&key.uuid).map_err(|_| "账号资料标识无效".to_string())?;
     let existing = locked
       .warm_pool
       .get(key)
@@ -5307,12 +5313,12 @@ impl SessionManager {
           .accounts
           .iter()
           .find(|account| account.provider_id == key.provider_id && account.uuid == key.uuid)
-          .ok_or_else(|| "Available account not found".to_string())?;
+          .ok_or_else(|| "未找到可用的账号".to_string())?;
         let proxy =
           platform::parse_account_proxy(account.proxy_url.as_deref().unwrap_or_default())?;
         let window = app
           .get_window("main")
-          .ok_or_else(|| "Main window not found".to_string())?;
+          .ok_or_else(|| "主窗口不存在".to_string())?;
         let instance_id = self.view_counter.fetch_add(1, Ordering::SeqCst);
         let builder = tauri::webview::WebviewBuilder::new(
           format!("sync-cookie-{instance_id}"),
@@ -5326,7 +5332,7 @@ impl SessionManager {
         let (position, size) = Self::initial_hidden_child_rect(&window);
         let webview = window
           .add_child(builder, position, size)
-          .map_err(|_| "Unable to open account session profile".to_string())?;
+          .map_err(|_| "无法打开该账号的会话资料".to_string())?;
         let _ = webview.hide();
         webview
       }
@@ -5387,7 +5393,7 @@ impl SessionManager {
         Ok::<Vec<platform::ImportedCookieSpec>, String>(out)
       })
       .await
-      .map_err(|_| "Reading account cookies was interrupted".to_string())?
+      .map_err(|_| "读取账号 Cookie 中断".to_string())?
     }
     .await;
 
@@ -5409,7 +5415,7 @@ impl SessionManager {
     #[cfg(desktop)]
     {
       let _ = url;
-      let parsed_uuid = Uuid::parse_str(&key.uuid).map_err(|_| "Invalid account profile ID".to_string())?;
+      let parsed_uuid = Uuid::parse_str(&key.uuid).map_err(|_| "账号资料标识无效".to_string())?;
       let tauri_cookies = specs
         .iter()
         .map(platform::imported_cookie_to_tauri)
@@ -5427,7 +5433,7 @@ impl SessionManager {
         Some(wv) => (wv, false),
         None => {
           let proxy = platform::parse_account_proxy(proxy_raw)?;
-          let window = app.get_window("main").ok_or_else(|| "Main window not found".to_string())?;
+          let window = app.get_window("main").ok_or_else(|| "主窗口不存在".to_string())?;
           let instance_id = self.view_counter.fetch_add(1, Ordering::SeqCst);
           #[allow(unused_mut)]
           let mut builder = tauri::webview::WebviewBuilder::new(
@@ -5458,7 +5464,7 @@ impl SessionManager {
           let (position, size) = Self::initial_hidden_child_rect(&window);
           let temp_wv = window
             .add_child(builder, position, size)
-            .map_err(|_| "Unable to create cookie import view; please retry".to_string())?;
+            .map_err(|_| "无法创建 Cookie 导入视图，请重试".to_string())?;
           let _ = temp_wv.hide();
           (temp_wv, true)
         }
@@ -5468,7 +5474,7 @@ impl SessionManager {
         platform::verify_desktop_profile_binding(&wv, parsed_uuid, profile_dir).await?;
         for cookie in tauri_cookies {
           wv.set_cookie(cookie)
-            .map_err(|err| format!("Failed to write cookie: {err}"))?;
+            .map_err(|err| format!("写入 Cookie 失败: {err}"))?;
         }
         tokio::time::sleep(std::time::Duration::from_millis(120)).await;
         #[cfg(windows)]
@@ -5504,7 +5510,7 @@ impl SessionManager {
     #[cfg(not(any(desktop, mobile)))]
     {
       let _ = (self, app, key, url, proxy_raw, profile_dir, specs);
-      Err("Importing cookies is not supported on this platform".to_string())
+      Err("当前平台不支持导入 Cookie".to_string())
     }
   }
 
@@ -5515,8 +5521,8 @@ impl SessionManager {
     raw_uuid: &str,
     raw_cookies: &str,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid provider identifier".to_string())?;
-    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "Invalid account UUID".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
+    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
     let key = AccountKey {
       provider_id: provider_id.clone(),
       uuid: uuid.clone(),
@@ -5525,26 +5531,26 @@ impl SessionManager {
     let (spec, url, default_host, proxy_raw, profile_dir) = {
       let locked = self.inner.lock().await;
       if !locked.conflicts.is_empty() {
-        return Err("UUID ownership conflict exists; resolve conflicts first".to_string());
+        return Err("存在 UUID 归属冲突，请先完成归属裁决".to_string());
       }
       if locked.store.pending_cleanup.contains(&key) {
-        return Err("Account cache cleanup is in progress; please try again later".to_string());
+        return Err("该账号正在清理缓存，请稍后再试".to_string());
       }
       let account = locked
         .store
         .accounts
         .iter()
         .find(|a| a.provider_id == key.provider_id && a.uuid == key.uuid)
-        .ok_or_else(|| "Matching account record not found".to_string())?;
+        .ok_or_else(|| "未找到对应的账号记录".to_string())?;
       let spec = resolve_provider(&provider_id)
-        .ok_or_else(|| "Provider configuration not found".to_string())?;
+        .ok_or_else(|| "未找到对应的服务配置".to_string())?;
       if !spec.info.enabled {
-        return Err("Provider is not yet enabled for embedded views".to_string());
+        return Err("该服务尚未开放应用内嵌".to_string());
       }
-      let url = Url::parse(&spec.info.entry_url).map_err(|_| "Invalid provider entry URL".to_string())?;
+      let url = Url::parse(&spec.info.entry_url).map_err(|_| "服务入口地址无效".to_string())?;
       let default_host = url
         .host_str()
-        .ok_or_else(|| "Invalid provider entry domain".to_string())?
+        .ok_or_else(|| "服务入口域名无效".to_string())?
         .to_string();
       (
         spec,
@@ -5600,7 +5606,7 @@ impl SessionManager {
         let _ = self.reload_account(app, raw_provider, raw_uuid).await?;
         let snap = {
           let mut locked = self.inner.lock().await;
-          locked.notice = Some("Updated account session via cookies and reloaded page".to_string());
+          locked.notice = Some("已通过 Cookie 更新账号登录态并刷新页面".to_string());
           Self::snapshot_from_locked(&locked)
         };
         self.emit_snapshot(app, &snap);
@@ -5615,7 +5621,7 @@ impl SessionManager {
 
       let snap = {
         let mut locked = self.inner.lock().await;
-        locked.notice = Some("Updated account session via cookies; click account to load".to_string());
+        locked.notice = Some("已通过 Cookie 更新账号登录态，点击账号即可加载".to_string());
         Self::snapshot_from_locked(&locked)
       };
       self.emit_snapshot(app, &snap);
@@ -5640,7 +5646,7 @@ impl SessionManager {
           target.auth_state = AuthState::Unknown;
         }
         let _ = save_store_atomic(&locked.store_path, &locked.store);
-        locked.notice = Some("Updated account session via cookies; tap account to enter".to_string());
+        locked.notice = Some("已通过 Cookie 更新账号登录态，点击账号即可进入".to_string());
         Self::snapshot_from_locked(&locked)
       };
       self.emit_snapshot(app, &snap);
@@ -5650,7 +5656,7 @@ impl SessionManager {
     #[cfg(not(any(desktop, mobile)))]
     {
       let _ = (win_cold_summary, cookie_hint);
-      Err("Importing cookies is not supported on this platform".to_string())
+      Err("当前平台不支持导入 Cookie".to_string())
     }
   }
 
@@ -5660,8 +5666,8 @@ impl SessionManager {
     raw_provider: &str,
     raw_uuid: &str,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid provider identifier".to_string())?;
-    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "Invalid account UUID".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
+    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
     let key = AccountKey {
       provider_id: provider_id.clone(),
       uuid: uuid.clone(),
@@ -5670,14 +5676,14 @@ impl SessionManager {
     let closed_desktop_view = {
       let mut locked = self.inner.lock().await;
       if !locked.conflicts.is_empty() {
-        return Err("UUID ownership conflict exists; resolve conflicts first".to_string());
+        return Err("存在 UUID 归属冲突，请先完成归属裁决".to_string());
       }
       let idx = locked
         .store
         .accounts
         .iter()
         .position(|a| a.provider_id == provider_id && a.uuid == uuid)
-        .ok_or_else(|| "Account verification failed; account not found".to_string())?;
+        .ok_or_else(|| "账号归属核对失败，未找到该账号".to_string())?;
 
       locked.store.accounts.remove(idx);
       for group in &mut locked.store.group_chats {
@@ -5754,10 +5760,10 @@ impl SessionManager {
     raw_provider: &str,
     ordered_uuids: Vec<String>,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid provider identifier".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
     let mut locked = self.inner.lock().await;
     if !locked.conflicts.is_empty() {
-      return Err("Please resolve UUID ownership conflicts before reordering".to_string());
+      return Err("存在 UUID 归属冲突，请先处理冲突后再调整顺序".to_string());
     }
 
     let slot_indices: Vec<usize> = locked
@@ -5769,7 +5775,7 @@ impl SessionManager {
       .collect();
 
     if ordered_uuids.len() != slot_indices.len() {
-      return Err("Account count changed; please refresh and retry".to_string());
+      return Err("账号数量变化，请刷新后重试".to_string());
     }
 
     let existing_by_uuid: HashMap<String, usize> = slot_indices
@@ -5780,13 +5786,13 @@ impl SessionManager {
     let mut seen = HashSet::with_capacity(ordered_uuids.len());
     let mut reordered = Vec::with_capacity(ordered_uuids.len());
     for raw_uuid in ordered_uuids {
-      let uuid = normalize_uuid(&raw_uuid).ok_or_else(|| "Invalid account UUID".to_string())?;
+      let uuid = normalize_uuid(&raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
       if !seen.insert(uuid.clone()) {
-        return Err("Duplicate account sort entries found".to_string());
+        return Err("存在重复的账号排序项".to_string());
       }
       let &src_idx = existing_by_uuid
         .get(&uuid)
-        .ok_or_else(|| "Account list changed; please refresh and retry".to_string())?;
+        .ok_or_else(|| "账号列表已变更，请刷新后重试".to_string())?;
       reordered.push(locked.store.accounts[src_idx].clone());
     }
 
@@ -5816,8 +5822,8 @@ impl SessionManager {
     raw_provider: &str,
     raw_uuid: &str,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid provider identifier".to_string())?;
-    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "Invalid account UUID".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
+    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
     let key = AccountKey {
       provider_id: provider_id.clone(),
       uuid: uuid.clone(),
@@ -5835,12 +5841,12 @@ impl SessionManager {
           .find(|a| a.provider_id == provider_id && a.uuid == uuid)
           .cloned()
         else {
-          return Err("Matching account record not found".to_string());
+          return Err("未找到对应的账号记录".to_string());
         };
         let spec = resolve_provider(&provider_id)
-          .ok_or_else(|| "Provider configuration not found".to_string())?;
+          .ok_or_else(|| "未找到对应的服务配置".to_string())?;
         if !spec.info.enabled {
-          return Err("Provider is not yet enabled for embedded views".to_string());
+          return Err("该服务尚未开放应用内嵌".to_string());
         }
         let was_active = locked
           .active_slot
@@ -5880,7 +5886,7 @@ impl SessionManager {
         .iter()
         .any(|a| a.provider_id == key.provider_id && a.uuid == key.uuid)
       {
-        return Err("Matching account record not found".to_string());
+        return Err("未找到对应的账号记录".to_string());
       }
       Ok(Self::snapshot_from_locked(&locked))
     }
@@ -5892,8 +5898,8 @@ impl SessionManager {
     raw_provider: &str,
     raw_uuid: &str,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid provider identifier".to_string())?;
-    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "Invalid account UUID".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
+    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
     let key = AccountKey {
       provider_id: provider_id.clone(),
       uuid: uuid.clone(),
@@ -5902,14 +5908,14 @@ impl SessionManager {
     let (was_active, closed_desktop_view) = {
       let mut locked = self.inner.lock().await;
       if !locked.conflicts.is_empty() {
-        return Err("UUID ownership conflict exists; resolve conflicts first".to_string());
+        return Err("存在 UUID 归属冲突，请先完成归属裁决".to_string());
       }
       let idx = locked
         .store
         .accounts
         .iter()
         .position(|a| a.provider_id == key.provider_id && a.uuid == key.uuid)
-        .ok_or_else(|| "Matching account record not found".to_string())?;
+        .ok_or_else(|| "未找到对应的账号记录".to_string())?;
 
       let active_matches = locked
         .active_slot
@@ -5989,7 +5995,7 @@ impl SessionManager {
   ) -> Result<ManagerSnapshot, String> {
     let shortcut = raw_shortcut.trim().to_string();
     if shortcut.chars().count() > 80 {
-      return Err("Global shortcut is too long".to_string());
+      return Err("全局快捷键长度过长".to_string());
     }
 
     #[cfg(desktop)]
@@ -6115,13 +6121,13 @@ impl SessionManager {
         .unwrap()
         .get(&download_id)
         .cloned()
-        .ok_or_else(|| "Downloaded file record not found".to_string())?;
+        .ok_or_else(|| "未找到对应的下载文件记录".to_string())?;
       platform::reveal_path_in_file_manager(&path)
     }
     #[cfg(not(desktop))]
     {
       let _ = download_id;
-      Err("Opening local folders is not supported on this platform".to_string())
+      Err("当前平台不支持打开本地文件夹".to_string())
     }
   }
 
@@ -6157,7 +6163,7 @@ impl SessionManager {
     let (accounts, group_chats, external_agents) = {
       let locked = self.inner.lock().await;
       if !locked.conflicts.is_empty() {
-        return Err("Please resolve UUID ownership conflicts before exporting".to_string());
+        return Err("存在 UUID 归属冲突，请先处理冲突后再导出".to_string());
       }
       let all_accounts = locked
         .store
@@ -6201,7 +6207,7 @@ impl SessionManager {
         })
         .collect::<Vec<_>>();
       if selected_set.is_some() && total_count > 0 && accounts.is_empty() {
-        return Err("Please select at least one account to sync".to_string());
+        return Err("请至少选择一个要同步的账号".to_string());
       }
       let group_chats = if accounts.len() < total_count {
         let kept_keys = accounts
@@ -6358,7 +6364,7 @@ impl SessionManager {
     {
       let mut locked = self.inner.lock().await;
       if !locked.conflicts.is_empty() {
-        return Err("Please resolve UUID ownership conflicts before importing".to_string());
+        return Err("存在 UUID 归属冲突，请先处理冲突后再导入".to_string());
       }
 
       for mut incoming in payload.accounts {
@@ -6422,7 +6428,7 @@ impl SessionManager {
           rec.cookie_expires_at_ms = None;
           rec.cookie_session_only = false;
           if rec.alias.trim().is_empty() {
-            rec.alias = format!("Account {}", locked.store.accounts.len() + 1);
+            rec.alias = format!("账号 {}", locked.store.accounts.len() + 1);
             rec.auto_alias = true;
           }
           locked.store.accounts.push(rec);
@@ -6559,7 +6565,7 @@ impl SessionManager {
       }
       let _ = save_store_atomic(&locked.store_path, &locked.store);
       locked.notice = Some(format!(
-        "Sync complete: added {} accounts, updated {} accounts, restored {} sessions",
+        "同步完成：新增 {} 个账号，更新 {} 个账号，写入 {} 个账号登录态",
         added_accounts, updated_accounts, imported_cookie_accounts
       ));
       Self::snapshot_from_locked(&locked)
@@ -6738,7 +6744,7 @@ impl SessionManager {
       mode: "relay".to_string(),
       relay_url: Some(base_url),
       address: format!("{host} / {}", &prepared.channel_id[..8]),
-      passphrase: "Random 256-bit key per session (QR code only)".to_string(),
+      passphrase: "每次随机 256-bit 密钥（仅含于二维码）".to_string(),
       sync_uri: prepared.sync_uri,
       qr_svg: prepared.qr_svg,
       expires_at_ms: prepared.expires_at_ms,
@@ -6793,7 +6799,7 @@ impl SessionManager {
     #[cfg(not(mobile))]
     {
       let _ = app;
-      Err("On desktop, please use an encrypted backup file or enter a LAN sync address".to_string())
+      Err("桌面端请使用加密备份文件或输入局域网同步地址".to_string())
     }
   }
 
@@ -6936,12 +6942,12 @@ impl SessionManager {
     app: &AppHandle,
     raw_provider: &str,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid provider identifier".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
     let homepage = {
       let locked = self.inner.lock().await;
       let _ = locked;
       resolve_provider(&provider_id)
-        .ok_or_else(|| "Provider configuration not found".to_string())?
+        .ok_or_else(|| "未找到对应的服务配置".to_string())?
         .info
         .homepage_url
     };
@@ -6965,8 +6971,8 @@ impl SessionManager {
     raw_uuid: &str,
   ) -> Result<ManagerSnapshot, String> {
     let keep_provider =
-      ProviderId::parse(keep_provider_raw).ok_or_else(|| "Invalid provider identifier".to_string())?;
-    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "Invalid account UUID".to_string())?;
+      ProviderId::parse(keep_provider_raw).ok_or_else(|| "无效的服务标识".to_string())?;
+    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
 
     let mut locked = self.inner.lock().await;
     let mut kept_first = false;
@@ -6999,8 +7005,8 @@ impl SessionManager {
     raw_provider: &str,
     raw_uuid: &str,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid provider identifier".to_string())?;
-    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "Invalid account UUID".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
+    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
     let key = AccountKey { provider_id, uuid };
     self.switch_account_internal(app, key, false).await
   }
@@ -7251,16 +7257,16 @@ impl SessionManager {
       let plan = {
         let mut locked = self.inner.lock().await;
         if !locked.conflicts.is_empty() {
-          return Err("UUID ownership conflict exists; stayed on manager page".to_string());
+          return Err("存在 UUID 归属冲突，已停留在管理页".to_string());
         }
         let spec = resolve_provider(&key.provider_id)
-          .ok_or_else(|| "Provider configuration not found".to_string())?;
+          .ok_or_else(|| "未找到对应的服务配置".to_string())?;
         if !spec.info.enabled {
-          return Err(format!("{} is not yet enabled for embedded views", spec.info.name));
+          return Err(format!("{} 尚未开放应用内嵌", spec.info.name));
         }
         if locked.store.pending_cleanup.contains(&key) {
           self.hide_foreground_slot(app, next_seq, &mut locked).await;
-          locked.notice = Some("Account is clearing local profile data; please retry later or recreate".to_string());
+          locked.notice = Some("该账号正在清理本地资料，请稍后重试或重新创建".to_string());
           DesktopSwitchPlan::Abort(Self::snapshot_from_locked(&locked))
         } else {
           let Some(acc) = locked
@@ -7271,7 +7277,7 @@ impl SessionManager {
             .cloned()
           else {
             self.hide_foreground_slot(app, next_seq, &mut locked).await;
-            locked.notice = Some("Account verification failed; returned to manager page".to_string());
+            locked.notice = Some("账号归属核对失败，已回到管理页".to_string());
             return Ok(Self::snapshot_from_locked(&locked));
           };
 
@@ -7347,7 +7353,7 @@ impl SessionManager {
               locked.store.last_committed = Some(key.clone());
               if let Err(err) = save_store_atomic(&locked.store_path, &locked.store) {
                 locked.store.last_committed = prev_last;
-                locked.notice = Some(format!("Failed to persist account record: {err}"));
+                locked.notice = Some(format!("提交账号记录写盘失败: {err}"));
                 DesktopSwitchPlan::Abort(Self::snapshot_from_locked(&locked))
               } else {
                 locked
@@ -7477,16 +7483,16 @@ impl SessionManager {
       let account_record = {
         let mut locked = self.inner.lock().await;
         if !locked.conflicts.is_empty() {
-          return Err("UUID ownership conflict exists; stayed on manager page".to_string());
+          return Err("存在 UUID 归属冲突，已停留在管理页".to_string());
         }
         let spec = resolve_provider(&key.provider_id)
-          .ok_or_else(|| "Provider configuration not found".to_string())?;
+          .ok_or_else(|| "未找到对应的服务配置".to_string())?;
         if !spec.info.enabled {
-          return Err(format!("{} is not yet enabled for embedded views", spec.info.name));
+          return Err(format!("{} 尚未开放应用内嵌", spec.info.name));
         }
         if locked.store.pending_cleanup.contains(&key) {
           self.hide_foreground_slot(app, next_seq, &mut locked).await;
-          locked.notice = Some("Account is clearing local profile data; please retry later or recreate".to_string());
+          locked.notice = Some("该账号正在清理本地资料，请稍后重试或重新创建".to_string());
           return Ok(Self::snapshot_from_locked(&locked));
         }
         let Some(acc) = locked
@@ -7497,7 +7503,7 @@ impl SessionManager {
           .cloned()
         else {
           self.hide_foreground_slot(app, next_seq, &mut locked).await;
-          locked.notice = Some("Account verification failed; returned to manager page".to_string());
+          locked.notice = Some("账号归属核对失败，已回到管理页".to_string());
           return Ok(Self::snapshot_from_locked(&locked));
         };
         platform::parse_account_proxy(acc.proxy_url.as_deref().unwrap_or_default())?;
@@ -7528,7 +7534,7 @@ impl SessionManager {
       .path_segments()
       .and_then(|mut segments| segments.rfind(|s| !s.is_empty()))
       .filter(|s| !s.is_empty())
-      .unwrap_or("download")
+      .unwrap_or("下载文件")
       .to_string()
   }
 
@@ -7608,7 +7614,7 @@ impl SessionManager {
               id: download_id,
               filename,
               status: "failed",
-              error: Some("Download incomplete or cancelled".to_string()),
+              error: Some("下载未完成或已取消".to_string()),
             },
           );
         }
@@ -7754,8 +7760,8 @@ impl SessionManager {
 
       let popup_title = url
         .host_str()
-        .map(|h| format!("Sign in · {h}"))
-        .unwrap_or_else(|| "Sign in".to_string());
+        .map(|h| format!("登录认证 · {h}"))
+        .unwrap_or_else(|| "登录认证".to_string());
 
       let popup_mgr_dl = Arc::clone(&mgr_for_popup_dl);
       let popup_app_dl = app_for_popup_dl.clone();
@@ -7793,7 +7799,7 @@ impl SessionManager {
           NavigationDecision::AllowHttps => {
             if let Some(host) = nav_url.host_str() {
               if let Some(pw) = app_popup_nav.get_webview_window(&popup_label_for_close) {
-                let _ = pw.set_title(&format!("Sign in · {host}"));
+                let _ = pw.set_title(&format!("登录认证 · {host}"));
               }
             }
             true
@@ -7948,7 +7954,7 @@ impl SessionManager {
     alive_flag: &Arc<AtomicBool>,
     load_gen: &Arc<AtomicU64>,
   ) -> Result<(), String> {
-    let main_win = app.get_window("main").ok_or_else(|| "Main window not found".to_string())?;
+    let main_win = app.get_window("main").ok_or_else(|| "主窗口不存在".to_string())?;
     let (init_pos, init_size) = Self::initial_hidden_child_rect(&main_win);
     #[cfg(windows)]
     let retry_until = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
@@ -7960,13 +7966,13 @@ impl SessionManager {
           return Ok(());
         }
         let spec = resolve_provider(&key.provider_id)
-          .ok_or_else(|| "Provider configuration not found".to_string())?;
+          .ok_or_else(|| "未找到对应的服务配置".to_string())?;
         let account = locked
           .store
           .accounts
           .iter()
           .find(|account| account.provider_id == key.provider_id && account.uuid == key.uuid)
-          .ok_or_else(|| "Account does not exist; blocked loading".to_string())?;
+          .ok_or_else(|| "账号不存在，已阻止加载".to_string())?;
         (
           platform::parse_account_proxy(account.proxy_url.as_deref().unwrap_or_default())?,
           account.timezone.clone(),
@@ -8015,11 +8021,11 @@ impl SessionManager {
         #[cfg(windows)]
         Err(err) if platform::windows_webview_options_in_use(&err) => {
           if tokio::time::Instant::now() >= retry_until {
-            return Err("Previous WebView2 session for this account has not exited yet; please reopen shortly".to_string());
+            return Err("该账号的旧 WebView2 会话尚未退出，请稍后重新打开账号".to_string());
           }
           tokio::time::sleep(std::time::Duration::from_millis(150)).await;
         }
-        Err(err) => return Err(format!("Failed to create isolated account view: {err}")),
+        Err(err) => return Err(format!("创建独立账号视图失败: {err}")),
       }
     }
   }
@@ -8042,16 +8048,16 @@ impl SessionManager {
         return Ok(());
       }
       let spec = resolve_provider(&key.provider_id)
-        .ok_or_else(|| "Provider configuration not found".to_string())?;
+        .ok_or_else(|| "未找到对应的服务配置".to_string())?;
       let account = locked
         .store
         .accounts
         .iter()
         .find(|account| account.provider_id == key.provider_id && account.uuid == key.uuid)
-        .ok_or_else(|| "Account does not exist; blocked loading".to_string())?;
+        .ok_or_else(|| "账号不存在，已阻止加载".to_string())?;
       let proxy_url = platform::parse_account_proxy(account.proxy_url.as_deref().unwrap_or_default())?;
       let timezone = account.timezone.clone();
-      let uuid = Uuid::parse_str(&key.uuid).map_err(|err| format!("Invalid UUID: {err}"))?;
+      let uuid = Uuid::parse_str(&key.uuid).map_err(|err| format!("非法 UUID: {err}"))?;
       let profile_dir = locked.app_data_dir.join("profiles").join(&key.uuid);
       (proxy_url, timezone, uuid, profile_dir, spec.info.entry_url)
     };
@@ -8079,7 +8085,7 @@ impl SessionManager {
               &app,
               key,
               view_instance_id,
-              "Page load failed; please check the account proxy URL and connection",
+              "页面加载失败，请检查该账号的代理地址和连接",
             )
             .await;
         });
@@ -8117,7 +8123,7 @@ impl SessionManager {
                 &app,
                 key,
                 view_instance_id,
-                "Page load failed; please check the account proxy URL and connection",
+                "页面加载失败，请检查该账号的代理地址和连接",
               )
               .await;
             }
@@ -8129,7 +8135,7 @@ impl SessionManager {
 
     let entry_url = entry_url_str
       .parse()
-      .map_err(|err| format!("Invalid provider entry URL: {err}"))?;
+      .map_err(|err| format!("服务入口地址错误: {err}"))?;
     {
       let locked = self.inner.lock().await;
       if !Self::is_view_instance_valid(&locked, key, view_instance_id) {
@@ -8138,7 +8144,7 @@ impl SessionManager {
         return Ok(());
       }
     }
-    webview.navigate(entry_url).map_err(|err| format!("Failed to navigate to provider entry URL: {err}"))?;
+    webview.navigate(entry_url).map_err(|err| format!("导航到服务入口失败: {err}"))?;
 
     if uses_proxy {
       let mgr = Arc::clone(self);
@@ -8150,7 +8156,7 @@ impl SessionManager {
           &app,
           key,
           view_instance_id,
-          "Page load timed out; please check the account proxy URL and connection",
+          "页面加载超时，请检查该账号的代理地址和连接",
         )
         .await;
       });
@@ -8190,20 +8196,20 @@ impl SessionManager {
     view_instance_id: u64,
     is_cold_start: bool,
   ) -> Result<ManagerSnapshot, String> {
-    let parsed_uuid = Uuid::parse_str(&account.uuid).map_err(|e| format!("Invalid UUID: {e}"))?;
+    let parsed_uuid = Uuid::parse_str(&account.uuid).map_err(|e| format!("非法 UUID: {e}"))?;
     let profile_dir = app_data_dir.join("profiles").join(&account.uuid);
 
     #[cfg(windows)]
     if is_cold_start && !profile_dir.exists() {
       let mut locked = self.inner.lock().await;
-      locked.notice = Some("Windows WebView2 profile directory for the previously active account is missing; stayed on manager page".to_string());
+      locked.notice = Some("上次已提交账号的 Windows WebView2 资料目录缺失，已停留在管理页".to_string());
       return Ok(Self::snapshot_from_locked(&locked));
     }
     #[cfg(not(windows))]
     let _ = is_cold_start;
 
     #[cfg(windows)]
-    std::fs::create_dir_all(&profile_dir).map_err(|e| format!("Failed to create profile directory: {e}"))?;
+    std::fs::create_dir_all(&profile_dir).map_err(|e| format!("创建资料目录失败: {e}"))?;
 
     let webview_label = format!("account-{view_instance_id}");
     let alive_flag = Arc::new(AtomicBool::new(true));
@@ -8481,7 +8487,7 @@ impl SessionManager {
           locked.store.last_committed = prev_last;
           locked.active_slot = None;
           self.active_view_id.store(0, Ordering::SeqCst);
-          locked.notice = Some(format!("Failed to persist account record; returned to manager page: {err}"));
+          locked.notice = Some(format!("提交账号记录写盘失败，已回退管理页: {err}"));
           Self::apply_desktop_layout_locked(app, &locked);
           (Some(Self::snapshot_from_locked(&locked)), false, None)
         } else {
@@ -8557,7 +8563,7 @@ impl SessionManager {
         return Ok(());
       }
       if locked.store.pending_cleanup.contains(&key) {
-        return Err("Account profile cleanup is in progress".to_string());
+        return Err("账号资料正在清理".to_string());
       }
       if !allow_evict_for_group
         && locked.store.settings.isolate_same_proxy_keep_alive
@@ -8575,7 +8581,7 @@ impl SessionManager {
       }
       if locked.warm_pool.len() >= MAX_WARM_DESKTOP_VIEWS {
         return if allow_evict_for_group {
-          Err("Background keep-alive window limit reached; reduce active groups or sessions and retry".to_string())
+          Err("后台常驻窗口数已达上限，请减少当前群聊或活跃会话后重试".to_string())
         } else {
           Ok(())
         };
@@ -8583,11 +8589,11 @@ impl SessionManager {
       locked.app_data_dir.clone()
     };
 
-    let parsed_uuid = Uuid::parse_str(&account.uuid).map_err(|e| format!("Invalid UUID: {e}"))?;
+    let parsed_uuid = Uuid::parse_str(&account.uuid).map_err(|e| format!("非法 UUID: {e}"))?;
     let profile_dir = app_data_dir.join("profiles").join(&account.uuid);
 
     #[cfg(windows)]
-    std::fs::create_dir_all(&profile_dir).map_err(|e| format!("Failed to create profile directory: {e}"))?;
+    std::fs::create_dir_all(&profile_dir).map_err(|e| format!("创建资料目录失败: {e}"))?;
 
     let view_instance_id = self.view_counter.fetch_add(1, Ordering::SeqCst);
     let webview_label = format!("account-{view_instance_id}");
@@ -8779,7 +8785,7 @@ impl SessionManager {
       Ok(c) => c,
       Err(err) => {
         let mut locked = self.inner.lock().await;
-        locked.notice = Some(format!("Failed to detect mobile WebView profile isolation support: {err}"));
+        locked.notice = Some(format!("检测移动端 WebView 独立容器能力失败: {err}"));
         return Ok(Self::snapshot_from_locked(&locked));
       }
     };
@@ -8787,16 +8793,16 @@ impl SessionManager {
     if !caps.multi_profile_supported {
       let mut locked = self.inner.lock().await;
       #[cfg(target_os = "ios")]
-      let msg = "System WKWebView does not support isolated sessions (requires iOS 17+)";
+      let msg = "当前系统 WKWebView 不支持独立会话隔离（需 iOS 17+）";
       #[cfg(not(target_os = "ios"))]
-      let msg = "Device WebView does not support MULTI_PROFILE isolation; please update Android System WebView and retry";
+      let msg = "当前设备系统 WebView 不支持 MULTI_PROFILE 多资料隔离，请先更新 Android System WebView 后重试";
       locked.notice = Some(msg.to_string());
       return Ok(Self::snapshot_from_locked(&locked));
     }
 
     if is_cold_start && !caps.profile_names.iter().any(|n| n == &account.uuid) {
       let mut locked = self.inner.lock().await;
-      locked.notice = Some("System profile for the previously active account is missing; stayed on manager page".to_string());
+      locked.notice = Some("上次已提交账号的系统 Profile 已丢失，已停留在管理页".to_string());
       return Ok(Self::snapshot_from_locked(&locked));
     }
 
@@ -8811,7 +8817,7 @@ impl SessionManager {
         return Ok(Self::snapshot_from_locked(&locked));
       }
       let spec = resolve_provider(&account.provider_id)
-        .ok_or_else(|| "Provider configuration not found".to_string())?;
+        .ok_or_else(|| "未找到对应的服务配置".to_string())?;
       locked.active_slot = Some(ActiveSessionSlot {
         account_key: key,
         view_instance_id,
@@ -8845,7 +8851,7 @@ impl SessionManager {
       let mut locked = self.inner.lock().await;
       if self.current_seq.load(Ordering::SeqCst) == expected_seq {
         locked.active_slot = None;
-        locked.notice = Some(format!("Failed to open isolated session page: {err}"));
+        locked.notice = Some(format!("打开独立会话页面失败: {err}"));
       }
       return Ok(Self::snapshot_from_locked(&locked));
     }
@@ -9110,7 +9116,7 @@ impl SessionManager {
       if let Err(err) = save_store_atomic(&locked.store_path, &locked.store) {
         locked.store.last_committed = prev_last;
         self.hide_foreground_slot(app, expected_seq, &mut locked).await;
-        locked.notice = Some(format!("Failed to persist account record; returned to manager page: {err}"));
+        locked.notice = Some(format!("提交账号记录写盘失败，已回退管理页: {err}"));
         Some(Self::snapshot_from_locked(&locked))
       } else {
         if let Some(slot) = &mut locked.active_slot {
@@ -9161,7 +9167,7 @@ impl SessionManager {
         locked.pending_external_auth = None;
       }
       locked.notice = Some(
-        "Google OAuth is blocked in embedded WebViews by policy; please sign in with email/phone, or use Import Cookies from account settings"
+        "Google OAuth 按政策禁止内嵌 WebView，请使用邮箱、手机号登录，或点击账号设置使用「导入 Cookie」载入系统浏览器登录态"
           .to_string(),
       );
       Some(Self::snapshot_from_locked(&locked))
@@ -9468,7 +9474,7 @@ impl SessionManager {
                   if !probe.display_name.is_empty() {
                     Some(probe.display_name)
                   } else if consecutive_auth_ticks >= 3 {
-                    Some("Signed-in Account".to_string())
+                    Some("已登录账号".to_string())
                   } else {
                     None
                   }
@@ -9805,7 +9811,7 @@ impl SessionManager {
       .iter_mut()
       .find(|a| a.provider_id == key.provider_id && a.uuid == key.uuid)?;
 
-    let revert_placeholder = target.auto_alias && target.alias == "Signed-in Account";
+    let revert_placeholder = target.auto_alias && target.alias == "已登录账号";
     let store_changed = revert_placeholder
       || !(target.auth_state == AuthState::LoggedOut
         && target.quota_detail.is_none()
@@ -9821,7 +9827,7 @@ impl SessionManager {
     if store_changed {
       target.auth_state = AuthState::LoggedOut;
       if revert_placeholder {
-        target.alias = "Pending Account".to_string();
+        target.alias = "待登录账号".to_string();
       }
       target.quota_detail = None;
       target.quota_text = None;
@@ -10030,8 +10036,8 @@ impl SessionManager {
       } else if let Some(raw_soft) = soft_identity_opt {
         let cleaned = raw_soft.trim();
         if !cleaned.is_empty() && cleaned.len() <= 80 {
-          let should_apply_soft = target.alias == "Pending Account"
-            || (cleaned != "Signed-in Account" && target.alias != cleaned);
+          let should_apply_soft = target.alias == "待登录账号"
+            || (cleaned != "已登录账号" && target.alias != cleaned);
           if should_apply_soft {
             target.alias = cleaned.to_string();
             alias_updated = Some(cleaned.to_string());
@@ -10058,9 +10064,9 @@ impl SessionManager {
     if let Some(qt) = quota_text_opt {
       let cleaned_qt = qt.trim();
       if !cleaned_qt.is_empty() && cleaned_qt.len() <= 60 {
-        let is_placeholder = cleaned_qt == "Sufficient quota" || cleaned_qt == "Syncing quota…";
+        let is_placeholder = cleaned_qt == "额度充足" || cleaned_qt == "正在同步额度…";
         let should_overwrite = match (&target.quota_text, is_placeholder) {
-          (Some(existing), true) if existing != "Sufficient quota" && existing != "Syncing quota…" => false,
+          (Some(existing), true) if existing != "额度充足" && existing != "正在同步额度…" => false,
           (Some(existing), _) if existing == cleaned_qt && target.quota_percent == quota_pct_opt => false,
           _ => true,
         };
@@ -10212,7 +10218,7 @@ impl SessionManager {
           .iter()
           .any(|e| e.account_key() == key)
         {
-          return Err("Selected API/CLI member does not exist or has been removed".to_string());
+          return Err("所选 API/CLI 成员不存在或已被移除".to_string());
         }
         members.push(key);
         continue;
@@ -10223,15 +10229,15 @@ impl SessionManager {
         .iter()
         .find(|a| a.provider_id == key.provider_id && a.uuid == key.uuid)
       else {
-        return Err("Selected account does not exist or has been removed".to_string());
+        return Err("所选账号不存在或已被移除".to_string());
       };
       if acc.auth_state == AuthState::LoggedOut {
-        return Err(format!("Account \"{}\" is signed out and cannot join a group chat", acc.alias));
+        return Err(format!("账号「{}」已退出登录，不能加入群聊", acc.alias));
       }
       let already_member = allowed_existing.is_some_and(|ex| ex.contains(&key));
       if !already_member && !Self::is_account_group_eligible(acc, now) {
         return Err(format!(
-          "Account \"{}\" has not completed a valid sign-in (or session has expired)",
+          "账号「{}」尚未完成有效登录（或登录态已过期）",
           acc.alias
         ));
       }
@@ -10239,10 +10245,10 @@ impl SessionManager {
     }
 
     if members.is_empty() {
-      return Err("Please select at least 1 available member".to_string());
+      return Err("请至少选择 1 个可用成员".to_string());
     }
     if members.len() > MAX_GROUP_MEMBERS {
-      return Err(format!("A group chat supports at most {} members", MAX_GROUP_MEMBERS));
+      return Err(format!("单个群聊最多支持 {} 个成员", MAX_GROUP_MEMBERS));
     }
     Ok(members)
   }
@@ -10251,8 +10257,8 @@ impl SessionManager {
     #[cfg(desktop)]
     if let Some(main_win) = app.get_window("main") {
       let title = match group_name {
-        Some(name) if !name.trim().is_empty() => format!("{APP_TITLE} · Group · {}", name.trim()),
-        _ => format!("{APP_TITLE} · Group"),
+        Some(name) if !name.trim().is_empty() => format!("{APP_TITLE} · 群聊 · {}", name.trim()),
+        _ => format!("{APP_TITLE} · 群聊"),
       };
       let _ = main_win.set_title(&title);
     }
@@ -10312,15 +10318,19 @@ impl SessionManager {
         continue;
       }
       let after = &content[idx + 1..];
-      for all_kw in ["everyone", "all"] {
-        if let Some(end) = Self::starts_with_ignore_case(after, all_kw) {
-          if !after[end..]
-            .chars()
-            .next()
-            .is_some_and(|next| next.is_ascii_alphanumeric() || next == '_' || next == '-')
-          {
-            return (true, Vec::new());
-          }
+      if after.starts_with("全体成员")
+        || after.starts_with("全体")
+        || after.starts_with("所有人")
+      {
+        return (true, Vec::new());
+      }
+      if let Some(end) = Self::starts_with_ignore_case(after, "all") {
+        if !after[end..]
+          .chars()
+          .next()
+          .is_some_and(|next| next.is_ascii_alphanumeric() || next == '_' || next == '-')
+        {
+          return (true, Vec::new());
         }
       }
       for (key, alias) in &sorted_aliases {
@@ -10381,15 +10391,20 @@ impl SessionManager {
 
       let after = &content[cursor + 1..];
       let mut matched_len: Option<usize> = None;
-      for all_kw in ["everyone", "all"] {
-        if let Some(end) = Self::starts_with_ignore_case(after, all_kw) {
+      for kw in ["全体成员", "所有人", "全体"] {
+        if after.starts_with(kw) {
+          matched_len = Some(kw.len());
+          break;
+        }
+      }
+      if matched_len.is_none() {
+        if let Some(end) = Self::starts_with_ignore_case(after, "all") {
           if !after[end..]
             .chars()
             .next()
             .is_some_and(|next| next.is_ascii_alphanumeric() || next == '_' || next == '-')
           {
             matched_len = Some(end);
-            break;
           }
         }
       }
@@ -10417,7 +10432,7 @@ impl SessionManager {
       if let Some(m_len) = matched_len {
         cursor += 1 + m_len;
         while let Some(sep) = content[cursor..].chars().next() {
-          if sep == ' ' || sep == '\t' {
+          if sep == ' ' || sep == '\t' || sep == '、' {
             cursor += sep.len_utf8();
           } else {
             break;
@@ -10430,7 +10445,9 @@ impl SessionManager {
     }
 
     let cleaned = out
-      .trim_start_matches(|c: char| c.is_whitespace() || matches!(c, ',' | ':'))
+      .trim_start_matches(|c: char| {
+        c.is_whitespace() || matches!(c, '，' | ',' | '、' | '：' | ':')
+      })
       .trim()
       .to_string();
     if cleaned.is_empty() {
@@ -10478,7 +10495,7 @@ impl SessionManager {
             .iter()
             .find(|g| &g.id == gid)
             .cloned()
-            .ok_or_else(|| "Group chat not found".to_string())?;
+            .ok_or_else(|| "未找到对应的群聊".to_string())?;
           Some(found)
         }
         None => locked.store.group_chats.first().cloned(),
@@ -10504,10 +10521,10 @@ impl SessionManager {
   ) -> Result<ManagerSnapshot, String> {
     let clean_name = name.trim();
     if clean_name.is_empty() {
-      return Err("Group name cannot be empty".to_string());
+      return Err("群聊名称不能为空".to_string());
     }
     if clean_name.chars().count() > 32 {
-      return Err("Group name cannot exceed 32 characters".to_string());
+      return Err("群聊名称不能超过 32 个字".to_string());
     }
 
     let next_seq = self.current_seq.fetch_add(1, Ordering::SeqCst) + 1;
@@ -10555,10 +10572,10 @@ impl SessionManager {
   ) -> Result<ManagerSnapshot, String> {
     let clean_name = name.trim();
     if clean_name.is_empty() {
-      return Err("Group name cannot be empty".to_string());
+      return Err("群聊名称不能为空".to_string());
     }
     if clean_name.chars().count() > 32 {
-      return Err("Group name cannot exceed 32 characters".to_string());
+      return Err("群聊名称不能超过 32 个字".to_string());
     }
 
     let (snap, active_name) = {
@@ -10568,7 +10585,7 @@ impl SessionManager {
         .group_chats
         .iter()
         .position(|g| g.id == group_id)
-        .ok_or_else(|| "Group chat not found".to_string())?;
+        .ok_or_else(|| "未找到对应的群聊".to_string())?;
       let existing_members = locked.store.group_chats[idx].members.clone();
       let valid_members =
         Self::normalize_group_members(&locked, members, Some(&existing_members))?;
@@ -10632,7 +10649,7 @@ impl SessionManager {
         continue;
       }
       if clean_skills.len() >= 30 {
-        return Err("A group chat supports at most 30 shared skills".to_string());
+        return Err("单个群聊最多支持 30 个共享技能".to_string());
       }
       let id = if sk.id.trim().is_empty() || seen_ids.contains(sk.id.trim()) {
         Uuid::new_v4().hyphenated().to_string()
@@ -10655,7 +10672,7 @@ impl SessionManager {
       .group_chats
       .iter()
       .position(|g| g.id == group_id)
-      .ok_or_else(|| "Group chat not found".to_string())?;
+      .ok_or_else(|| "未找到对应的群聊".to_string())?;
     let members = locked.store.group_chats[idx].members.clone();
 
     let mut clean_roles: Vec<GroupMemberRole> = Vec::new();
@@ -10708,7 +10725,7 @@ impl SessionManager {
   ) -> Result<ManagerSnapshot, String> {
     let clean_snippet = snippet.trim();
     if clean_snippet.is_empty() {
-      return Err("Summary content cannot be empty".to_string());
+      return Err("沉淀内容不能为空".to_string());
     }
 
     let mut locked = self.inner.lock().await;
@@ -10717,7 +10734,7 @@ impl SessionManager {
       .group_chats
       .iter()
       .position(|g| g.id == group_id)
-      .ok_or_else(|| "Group chat not found".to_string())?;
+      .ok_or_else(|| "未找到对应的群聊".to_string())?;
 
     let prev = locked.store.group_chats[idx].shared_context.clone();
     let combined = if prev.trim().is_empty() {
@@ -10758,7 +10775,7 @@ impl SessionManager {
         .group_chats
         .iter()
         .position(|g| g.id == group_id)
-        .ok_or_else(|| "Group chat not found".to_string())?;
+        .ok_or_else(|| "未找到对应的群聊".to_string())?;
       let removed = locked.store.group_chats.remove(idx);
       if let Err(err) = save_store_atomic(&locked.store_path, &locked.store) {
         locked.store.group_chats.insert(idx, removed);
@@ -10858,14 +10875,14 @@ impl SessionManager {
   }
 
   pub async fn delete_external_agent(&self, id: String) -> Result<ManagerSnapshot, String> {
-    let norm_id = normalize_uuid(&id).ok_or_else(|| "Invalid external agent ID format".to_string())?;
+    let norm_id = normalize_uuid(&id).ok_or_else(|| "外部成员 ID 格式非法".to_string())?;
     let mut locked = self.inner.lock().await;
     let pos = locked
       .store
       .external_agents
       .iter()
       .position(|e| e.id == norm_id)
-      .ok_or_else(|| "External agent not found".to_string())?;
+      .ok_or_else(|| "未找到对应的外部成员".to_string())?;
     let removed_key = locked.store.external_agents[pos].account_key();
     let prev_agents = locked.store.external_agents.clone();
     let prev_groups = locked.store.group_chats.clone();
@@ -10904,7 +10921,7 @@ impl SessionManager {
       .group_chats
       .iter()
       .position(|g| g.id == group_id)
-      .ok_or_else(|| "Group chat not found".to_string())?;
+      .ok_or_else(|| "未找到对应的群聊".to_string())?;
     let prev_mode = locked.store.group_chats[idx].workflow_mode;
     let prev_hops = locked.store.group_chats[idx].max_relay_hops;
     locked.store.group_chats[idx].workflow_mode = workflow_mode;
@@ -10924,7 +10941,7 @@ impl SessionManager {
     group_id: String,
     member: AccountKey,
   ) -> Result<ManagerSnapshot, String> {
-    let norm_uuid = normalize_uuid(&member.uuid).ok_or_else(|| "Invalid member ID format".to_string())?;
+    let norm_uuid = normalize_uuid(&member.uuid).ok_or_else(|| "成员标识格式非法".to_string())?;
     let target_key = AccountKey {
       provider_id: member.provider_id,
       uuid: norm_uuid,
@@ -10935,7 +10952,7 @@ impl SessionManager {
       .group_chats
       .iter()
       .position(|g| g.id == group_id)
-      .ok_or_else(|| "Group chat not found".to_string())?;
+      .ok_or_else(|| "未找到对应的群聊".to_string())?;
     let prev_bindings = locked.store.group_chats[idx].thread_bindings.clone();
     locked.store.group_chats[idx]
       .thread_bindings
@@ -10988,7 +11005,7 @@ impl SessionManager {
       .group_chats
       .iter()
       .position(|g| g.id == group_id)
-      .ok_or_else(|| "Group chat not found".to_string())?;
+      .ok_or_else(|| "未找到对应的群聊".to_string())?;
     let prev = std::mem::take(&mut locked.store.group_chats[idx].messages);
     if let Err(err) = save_store_atomic(&locked.store_path, &locked.store) {
       locked.store.group_chats[idx].messages = prev;
@@ -11012,14 +11029,14 @@ impl SessionManager {
       .group_chats
       .iter()
       .position(|g| g.id == group_id)
-      .ok_or_else(|| "Group chat not found".to_string())?;
+      .ok_or_else(|| "未找到对应的群聊".to_string())?;
     if locked.store.group_chats[idx].messages.iter().any(|m| {
       matches!(
         m.status,
         GroupReplyStatus::Queued | GroupReplyStatus::Sending | GroupReplyStatus::Streaming
       )
     }) {
-      return Err("Some members are still replying; wait for them to finish before starting a new topic".to_string());
+      return Err("有成员正在回复，请等待完成后再开启新话题".to_string());
     }
     let prev_msgs = std::mem::take(&mut locked.store.group_chats[idx].messages);
     let prev_bindings = std::mem::take(&mut locked.store.group_chats[idx].thread_bindings);
@@ -11083,7 +11100,7 @@ impl SessionManager {
       return "OpenAI API".to_string();
     }
     if channel_pid.is_cli() {
-      return "Local CLI".to_string();
+      return "本地 CLI".to_string();
     }
     resolve_provider(channel_pid)
       .map(|s| s.info.short_name)
@@ -11108,7 +11125,7 @@ impl SessionManager {
 
     if channel_members.is_empty() {
       return Err(format!(
-        "No signed-in available member under channel \"{channel_label}\""
+        "渠道「{channel_label}」下暂无可用且未登录失效的成员"
       ));
     }
 
@@ -11202,7 +11219,7 @@ impl SessionManager {
 
     if usable.is_empty() {
       return Err(format!(
-        "All accounts under channel \"{channel_label}\" are exhausted or need authorization; switch channels or authorize"
+        "渠道「{channel_label}」下所有账号额度已耗尽或待授权，请切换其他渠道或处理授权"
       ));
     }
 
@@ -11290,7 +11307,7 @@ impl SessionManager {
     };
 
     if has_inline_mentions && explicit_targets.is_empty() {
-      return Err("Mentioned @member is currently signed out or unavailable; please choose again".to_string());
+      return Err("指定的 @成员当前未登录或不可用，请重新选择".to_string());
     }
 
     let mut parsed_channels: Vec<ProviderId> = Vec::new();
@@ -11330,7 +11347,7 @@ impl SessionManager {
 
     if explicit_targets.is_empty() && auto_targets.is_empty() {
       if !requested_keys.is_empty() {
-        return Err("Selected @member is currently signed out or unavailable; please choose again".to_string());
+        return Err("指定的 @成员当前未登录或不可用，请重新选择".to_string());
       }
       return Ok(
         eligible_members
@@ -11359,34 +11376,34 @@ impl SessionManager {
     #[cfg(not(desktop))]
     {
       let _ = (app, group_id, content, target_members, auto_channels);
-      Err("Group chat is currently supported on desktop only".to_string())
+      Err("群聊功能暂仅支持桌面端".to_string())
     }
 
     #[cfg(desktop)]
     {
       let trimmed = content.trim().to_string();
       if trimmed.is_empty() {
-        return Err("Message content cannot be empty".to_string());
+        return Err("发送内容不能为空".to_string());
       }
       if trimmed.chars().count() > 4000 {
-        return Err("Group chat message cannot exceed 4000 characters".to_string());
+        return Err("单条群聊消息不能超过 4000 字".to_string());
       }
 
       let (snap, user_msg_id, workflow_mode, dispatch_jobs) = {
         let mut locked = self.inner.lock().await;
         if !locked.conflicts.is_empty() {
-          return Err("Resolve UUID ownership conflicts before sending messages".to_string());
+          return Err("存在 UUID 归属冲突，请先处理冲突后再发消息".to_string());
         }
         let g_idx = locked
           .store
           .group_chats
           .iter()
           .position(|g| g.id == group_id)
-          .ok_or_else(|| "Group chat not found".to_string())?;
+          .ok_or_else(|| "未找到对应的群聊".to_string())?;
 
         let eligible_members = Self::collect_group_eligible_members_locked(&locked, g_idx);
         if eligible_members.is_empty() {
-          return Err("No available members to receive messages (check sign-in or agent config)".to_string());
+          return Err("没有可接收消息的可用成员（请检查成员登录或配置状态）".to_string());
         }
 
         let ts = now_ms();
@@ -11408,7 +11425,7 @@ impl SessionManager {
           id: user_id.clone(),
           role: "user".to_string(),
           sender: None,
-          sender_name: "Me".to_string(),
+          sender_name: "我".to_string(),
           content: trimmed.clone(),
           created_at_ms: ts,
           status: GroupReplyStatus::Done,
@@ -11424,11 +11441,11 @@ impl SessionManager {
         for (offset, (member_key, alias, auto_ch)) in target_accounts.into_iter().enumerate() {
           let stage_label = if workflow_mode == GroupWorkflowMode::Review && total_targets >= 2 {
             if offset == 0 {
-              Some("Initial Draft".to_string())
+              Some("方案初稿".to_string())
             } else if offset + 1 == total_targets && total_targets >= 3 {
-              Some("Final Synthesis".to_string())
+              Some("综合定稿".to_string())
             } else {
-              Some("Cross-Review".to_string())
+              Some("交叉评审".to_string())
             }
           } else {
             None
@@ -11697,7 +11714,7 @@ impl SessionManager {
     #[cfg(not(desktop))]
     {
       let _ = (app, group_id, msg_id);
-      Err("Group chat is currently supported on desktop only".to_string())
+      Err("群聊功能暂仅支持桌面端".to_string())
     }
 
     #[cfg(desktop)]
@@ -11705,31 +11722,31 @@ impl SessionManager {
       let (snap, member_key, user_msg_id, raw_content, stage_label, hop_depth, auto_ch) = {
         let mut locked = self.inner.lock().await;
         if !locked.conflicts.is_empty() {
-          return Err("Resolve UUID ownership conflicts before retrying".to_string());
+          return Err("存在 UUID 归属冲突，请先处理冲突后再重试".to_string());
         }
         let g_idx = locked
           .store
           .group_chats
           .iter()
           .position(|g| g.id == group_id)
-          .ok_or_else(|| "Group chat not found".to_string())?;
+          .ok_or_else(|| "未找到对应的群聊".to_string())?;
         let msg_idx = locked.store.group_chats[g_idx]
           .messages
           .iter()
           .position(|m| m.id == msg_id && m.role == "assistant")
-          .ok_or_else(|| "Retryable reply message not found".to_string())?;
+          .ok_or_else(|| "未找到可重试的回复消息".to_string())?;
 
         let target_msg = &locked.store.group_chats[g_idx].messages[msg_idx];
         if !matches!(
           target_msg.status,
           GroupReplyStatus::Error | GroupReplyStatus::NeedsAuth
         ) {
-          return Err("Only failed or authorization-pending messages can be retried".to_string());
+          return Err("仅支持对失败或待授权的消息点击重试".to_string());
         }
         let member_key = target_msg
           .sender
           .clone()
-          .ok_or_else(|| "Member for this message not found".to_string())?;
+          .ok_or_else(|| "找不到该消息对应的成员".to_string())?;
         let stage_label = target_msg.stage_label.clone();
         let hop_depth = target_msg.hop_depth;
         let auto_ch = target_msg
@@ -11755,7 +11772,7 @@ impl SessionManager {
             })
         };
         if !member_available {
-          return Err("This member is signed out or unavailable; check member status".to_string());
+          return Err("该成员当前未登录或配置不可用，请先检查成员状态".to_string());
         }
 
         let (user_msg_id, raw_content) = locked.store.group_chats[g_idx].messages[..msg_idx]
@@ -11763,7 +11780,7 @@ impl SessionManager {
           .rev()
           .find(|m| m.role == "user" && !m.content.trim().is_empty())
           .map(|m| (m.id.clone(), m.content.clone()))
-          .ok_or_else(|| "Original prompt message not found; please resend".to_string())?;
+          .ok_or_else(|| "找不到对应的原始提问消息，请重新发送".to_string())?;
 
         let msg_mut = &mut locked.store.group_chats[g_idx].messages[msg_idx];
         let prev_status = msg_mut.status;
@@ -11826,7 +11843,7 @@ impl SessionManager {
     #[cfg(not(desktop))]
     {
       let _ = (app, group_id, msg_id);
-      Err("Group chat is currently supported on desktop only".to_string())
+      Err("群聊功能暂仅支持桌面端".to_string())
     }
 
     #[cfg(desktop)]
@@ -11834,33 +11851,33 @@ impl SessionManager {
       let (member_key, raw_user_content, app_data_dir) = {
         let locked = self.inner.lock().await;
         if !locked.conflicts.is_empty() {
-          return Err("Resolve UUID ownership conflicts before syncing".to_string());
+          return Err("存在 UUID 归属冲突，请先处理冲突后再同步".to_string());
         }
         let g_idx = locked
           .store
           .group_chats
           .iter()
           .position(|g| g.id == group_id)
-          .ok_or_else(|| "Group chat not found".to_string())?;
+          .ok_or_else(|| "未找到对应的群聊".to_string())?;
         let msg_idx = locked.store.group_chats[g_idx]
           .messages
           .iter()
           .position(|m| m.id == msg_id && m.role == "assistant")
-          .ok_or_else(|| "Syncable reply message not found".to_string())?;
+          .ok_or_else(|| "未找到可同步的回复消息".to_string())?;
 
         let target_msg = &locked.store.group_chats[g_idx].messages[msg_idx];
         if matches!(
           target_msg.status,
           GroupReplyStatus::Queued | GroupReplyStatus::Sending | GroupReplyStatus::Streaming
         ) {
-          return Err("This message is still generating; please wait".to_string());
+          return Err("该消息仍在生成中，请稍候".to_string());
         }
         let member_key = target_msg
           .sender
           .clone()
-          .ok_or_else(|| "Member for this message not found".to_string())?;
+          .ok_or_else(|| "找不到该消息对应的成员".to_string())?;
         if member_key.provider_id.is_external() {
-          return Err("API/CLI members cannot sync from page; use Retry instead".to_string());
+          return Err("API/CLI 成员不支持从页面同步，请使用重试".to_string());
         }
         let member_available = locked
           .store
@@ -11872,7 +11889,7 @@ impl SessionManager {
               && resolve_provider(&acc.provider_id).is_some_and(|s| s.info.enabled)
           });
         if !member_available {
-          return Err("This member is signed out or unavailable; check member status".to_string());
+          return Err("该成员当前未登录或配置不可用，请先检查成员状态".to_string());
         }
         let raw_user_content = locked.store.group_chats[g_idx].messages[..msg_idx]
           .iter()
@@ -11900,7 +11917,7 @@ impl SessionManager {
       let sync_js = build_group_sync_latest_js(&adapter, &raw_user_content);
       let res = Self::eval_json_callback(&wv, &sync_js)
         .await
-        .ok_or_else(|| "Timed out reading account page; open the native page to check and retry".to_string())?;
+        .ok_or_else(|| "读取该账号页面内容超时，请前往原生页面确认后重试".to_string())?;
       let raw_text = res
         .get("text")
         .and_then(|v| v.as_str())
@@ -11918,7 +11935,7 @@ impl SessionManager {
           .get("error")
           .and_then(|v| v.as_str())
           .filter(|s| !s.trim().is_empty())
-          .unwrap_or("No valid reply read from this account's native page yet; check the page and sync again");
+          .unwrap_or("暂未从该账号原生页面读取到有效回复，请前往页面确认后再同步");
         return Err(err_hint.to_string());
       }
 
@@ -11929,12 +11946,12 @@ impl SessionManager {
           .group_chats
           .iter_mut()
           .find(|g| g.id == group_id)
-          .ok_or_else(|| "Group chat not found".to_string())?;
+          .ok_or_else(|| "未找到对应的群聊".to_string())?;
         let m = g
           .messages
           .iter_mut()
           .find(|m| m.id == msg_id && m.role == "assistant")
-          .ok_or_else(|| "Syncable reply message not found".to_string())?;
+          .ok_or_else(|| "未找到可同步的回复消息".to_string())?;
         let prev_status = m.status;
         let prev_content = std::mem::replace(&mut m.content, final_text);
         let prev_error = m.error.take();
@@ -12057,10 +12074,10 @@ impl SessionManager {
           .find(|a| a.provider_id == key.provider_id && a.uuid == key.uuid)
           .cloned()
         else {
-          return Err("Account does not exist or has been removed".to_string());
+          return Err("账号不存在或已被移除".to_string());
         };
         if acc.auth_state == AuthState::LoggedOut {
-          return Err("This account is currently signed out; please sign in first".to_string());
+          return Err("该账号当前处于未登录状态，请先前往登录".to_string());
         }
         Some(acc)
       }
@@ -12081,10 +12098,10 @@ impl SessionManager {
           .iter()
           .find(|a| a.provider_id == key.provider_id && a.uuid == key.uuid)
         else {
-          return Err("Account has been removed".to_string());
+          return Err("账号已被移除".to_string());
         };
         if acc.auth_state == AuthState::LoggedOut {
-          return Err("Account is signed out or session expired; sign in again on the native page".to_string());
+          return Err("该账号未登录或会话已失效，请前往原生页面重新登录".to_string());
         }
         if let Some(entry) = locked.warm_pool.get_mut(key) {
           if entry.paint_ready {
@@ -12100,7 +12117,7 @@ impl SessionManager {
       tokio::time::sleep(std::time::Duration::from_millis(250)).await;
     }
 
-    Err("Member page load timed out; switch to this account tab to verify status".to_string())
+    Err("成员页面加载超时，请切换至该账号页确认状态".to_string())
   }
 
   #[cfg(desktop)]
@@ -12302,7 +12319,7 @@ impl SessionManager {
         .iter()
         .find(|e| e.account_key() == *key)
         .cloned()
-        .ok_or_else(|| "API/CLI member does not exist or has been removed".to_string())?;
+        .ok_or_else(|| "API/CLI 成员不存在或已被移除".to_string())?;
       return Ok(match ext.kind {
         ExternalAgentKind::OpenaiApi => ResolvedMemberTransport::OpenAiApi { agent: ext },
         ExternalAgentKind::LocalCli => ResolvedMemberTransport::LocalCli { agent: ext },
@@ -12318,12 +12335,12 @@ impl SessionManager {
       return None;
     }
     for prefix in [
-      "I don't collaborate with assistants from other accounts, but ",
-      "I don't collaborate with assistants from other accounts,",
-      "I don't collaborate with assistants from other accounts.",
-      "I can't speak for another account in a group chat, however ",
-      "I can't speak for another account in a group chat, ",
-      "I can't speak for another account in a group chat.",
+      "我不和其他账号的助手一起协作分工，但",
+      "我不和其他账号的助手一起协作分工,",
+      "我不和其他账号的助手一起协作分工。",
+      "群聊里替某个账号发言我做不了，不过",
+      "群聊里替某个账号发言我做不了，",
+      "群聊里替某个账号发言我做不了。",
     ] {
       if let Some(rest) = s.strip_prefix(prefix) {
         s = rest.trim();
@@ -12332,7 +12349,7 @@ impl SessionManager {
     if s.is_empty() {
       return None;
     }
-    if s.contains("2 scheduled tasks") && s.contains("View all scheduled tasks") {
+    if s.contains("2项预定任务") && s.contains("查看所有预定任务") {
       return None;
     }
     let lines: Vec<&str> = s.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
@@ -12345,18 +12362,25 @@ impl SessionManager {
           *l,
           "Muse"
             | "Hark"
-            | "Idle"
-            | "Connected"
-            | "Connecting"
-            | "Still sending"
-            | "Sending"
-            | "Working"
-            | "Thinking"
-            | "Searching"
-            | "Searching the web"
-            | "Retrieving"
-            | "Loading"
-            | "Standing by"
+            | "空闲中"
+            | "已连接"
+            | "连接中"
+            | "正在连接"
+            | "仍在发送中"
+            | "发送中"
+            | "努力工作中"
+            | "工作中"
+            | "努力思考中"
+            | "正在思考"
+            | "思考中"
+            | "正在搜索"
+            | "正在搜索网页"
+            | "正在联网搜索"
+            | "搜索中"
+            | "检索中"
+            | "正在检索"
+            | "加载中"
+            | "待命中"
             | "Researching channels"
         ) || l.starts_with("Searching for ")
           || l.starts_with("Researching ")
@@ -12377,15 +12401,15 @@ impl SessionManager {
     for line in raw.trim().lines() {
       let t = line.trim();
       if let Some(inner) = t
-        .strip_prefix("[Round Summary")
+        .strip_prefix("[本轮结论汇总")
         .and_then(|s| s.strip_suffix(']'))
       {
         idx = 0;
-        let topic = inner.trim_start_matches([' ', '·', ':']).trim();
+        let topic = inner.trim_start_matches([' ', '·']).trim();
         out_lines.push(if topic.is_empty() {
-          "Existing conclusions".to_string()
+          "已有结论".to_string()
         } else {
-          format!("Existing conclusions (Topic: {topic})")
+          format!("已有结论（议题：{topic}）")
         });
         continue;
       }
@@ -12393,7 +12417,7 @@ impl SessionManager {
         if let Some(pos) = rest.find(": ") {
           if rest[..pos].contains('@') {
             idx += 1;
-            out_lines.push(format!("- Viewpoint {idx}: {}", &rest[pos + 2..]));
+            out_lines.push(format!("- 观点{idx}: {}", &rest[pos + 2..]));
             continue;
           }
         }
@@ -12406,7 +12430,7 @@ impl SessionManager {
   #[cfg_attr(not(desktop), allow(dead_code))]
   fn clean_extracted_reply_text(raw: &str) -> String {
     const SPEAKERS: [&str; 6] = ["Gemini", "ChatGPT", "Claude", "DeepSeek", "Grok", "Kimi"];
-    const VERBS: [&str; 2] = ["said", "says"];
+    const VERBS: [&str; 3] = ["说", "said", "says"];
 
     let mut s = raw.trim();
     loop {
@@ -12421,7 +12445,10 @@ impl SessionManager {
               if tail_ws.is_empty() {
                 return String::new();
               }
-              if let Some(after_colon) = tail_ws.strip_prefix(':') {
+              if let Some(after_colon) = tail_ws
+                .strip_prefix(':')
+                .or_else(|| tail_ws.strip_prefix('：'))
+              {
                 stripped = Some(after_colon.trim_start());
                 break 'outer;
               }
@@ -12445,35 +12472,44 @@ impl SessionManager {
   fn adapt_question_for_hark(raw: &str) -> String {
     let mut s = raw.trim().to_string();
     for (pat, rep) in [
-      ("everyone in the group", "you"),
-      ("everyone here", "you"),
-      ("all of you", "you"),
-      ("Hi everyone", "Hello"),
-      ("hi everyone", "hello"),
-      ("Hello everyone", "Hello"),
-      ("hello everyone", "hello"),
-      ("Hey everyone", "Hey"),
-      ("hey everyone", "hey"),
-      ("What do you all think", "What do you think"),
-      ("what do you all think", "what do you think"),
-      ("Can everyone", "Can you"),
-      ("can everyone", "can you"),
-      ("Could everyone", "Could you"),
-      ("could everyone", "could you"),
-      ("Please everyone", "Please"),
-      ("please everyone", "please"),
-      ("you all", "you"),
+      ("群里的各位", "你"),
+      ("群里各位", "你"),
+      ("群里大家", "你"),
+      ("各位好", "你好"),
+      ("大家好", "你好"),
+      ("请各位", "请你"),
+      ("请大家", "请你"),
+      ("各位成员", "你"),
+      ("各位助手", "你"),
+      ("你们分别", "请你"),
+      ("你们各自", "请你"),
+      ("你们几个", "你"),
+      ("你们", "你"),
     ] {
       s = s.replace(pat, rep);
     }
 
+    for action in [
+      "觉得", "怎么", "看看", "看下", "看", "帮忙", "帮我", "帮", "来", "说说", "说下", "说",
+      "回答", "回复", "回", "能否", "能", "可以", "一起", "各自", "都", "有", "给",
+    ] {
+      s = s.replace(&format!("各位{action}"), &format!("你{action}"));
+      s = s.replace(&format!("大家{action}"), &format!("你{action}"));
+    }
+
     for prefix in [
-      "Everyone,",
-      "everyone,",
-      "Everyone:",
-      "everyone:",
-      "Everyone ",
-      "everyone ",
+      "各位，",
+      "各位,",
+      "各位：",
+      "各位:",
+      "各位、",
+      "各位 ",
+      "大家，",
+      "大家,",
+      "大家：",
+      "大家:",
+      "大家、",
+      "大家 ",
     ] {
       if let Some(rest) = s.strip_prefix(prefix) {
         let rest_trim = rest.trim();
@@ -12498,25 +12534,18 @@ impl SessionManager {
     let mut out_lines: Vec<String> = Vec::new();
     for line in base.lines() {
       let t = line.trim();
-      if t == "Existing conclusions" || t == "Conclusions" {
-        out_lines.push("Background points:".to_string());
+      if t == "已有结论" {
+        out_lines.push("背景要点：".to_string());
         continue;
       }
       if let Some(inner) = t
-        .strip_prefix("Existing conclusions (Topic: ")
-        .and_then(|s| s.strip_suffix(')'))
+        .strip_prefix("已有结论（议题：")
+        .and_then(|s| s.strip_suffix('）'))
       {
-        out_lines.push(format!("Background points ({inner}):"));
+        out_lines.push(format!("背景要点（{inner}）："));
         continue;
       }
-      if let Some(inner) = t
-        .strip_prefix("Conclusions (Topic: ")
-        .and_then(|s| s.strip_suffix(')'))
-      {
-        out_lines.push(format!("Background points ({inner}):"));
-        continue;
-      }
-      if let Some(rest) = t.strip_prefix("- Viewpoint ") {
+      if let Some(rest) = t.strip_prefix("- 观点") {
         if let Some(pos) = rest.find(": ") {
           if rest[..pos].chars().all(|c| c.is_ascii_digit()) {
             out_lines.push(format!("- {}", &rest[pos + 2..]));
@@ -12579,7 +12608,7 @@ impl SessionManager {
       let mut skill_lines = Vec::new();
       let mut total_chars = 0usize;
       for sk in &enabled_skills {
-        let line = format!("- [{}]: {}", sk.name.trim(), sk.content.trim());
+        let line = format!("- 《{}》：{}", sk.name.trim(), sk.content.trim());
         let count = line.chars().count();
         if total_chars + count > max_chars && !skill_lines.is_empty() {
           break;
@@ -12598,7 +12627,7 @@ impl SessionManager {
       let mut sys_sections: Vec<String> = Vec::new();
       if needs_full_sync {
         if let Some(role) = my_role {
-          sys_sections.push(format!("Please focus your response from the perspective of \"{role}\"."));
+          sys_sections.push(format!("请侧重从「{role}」视角回答。"));
         }
         if has_shared_ctx {
           let ctx_snip = if is_hark {
@@ -12606,12 +12635,12 @@ impl SessionManager {
           } else {
             Self::sanitize_shared_context_for_prompt(&group.shared_context)
           };
-          sys_sections.push(format!("Reference Context:\n{ctx_snip}"));
+          sys_sections.push(format!("参考背景：\n{ctx_snip}"));
         }
         if !enabled_skills.is_empty() {
           let skill_lines = format_skill_lines(4000);
           if !skill_lines.is_empty() {
-            sys_sections.push(format!("Response Requirements:\n{}", skill_lines.join("\n")));
+            sys_sections.push(format!("回答要求：\n{}", skill_lines.join("\n")));
           }
         }
       }
@@ -12626,7 +12655,7 @@ impl SessionManager {
       }
 
       let system_section = sys_sections.join("\n\n");
-      let user_section = format!("Question:\n{clean_question}");
+      let user_section = format!("问题：\n{clean_question}");
       let full_prompt = format!("{system_section}\n\n{user_section}");
       return Some((system_section, user_section, full_prompt, fingerprint));
     }
@@ -12652,7 +12681,7 @@ impl SessionManager {
           if snip.is_empty() {
             None
           } else {
-            Some(format!("- Prompt: {snip}"))
+            Some(format!("- 提问: {snip}"))
           }
         } else {
           let snip = Self::sanitize_history_assistant_text(&m.content)?;
@@ -12662,9 +12691,9 @@ impl SessionManager {
             .and_then(|sk| Self::resolve_member_alias_locked(&locked, sk))
             .unwrap_or_else(|| m.sender_name.clone());
           let label = if is_hark || raw_speaker.contains('@') {
-            "Known Reference".to_string()
+            "已知参考".to_string()
           } else {
-            format!("Reference ({raw_speaker})")
+            format!("参考（{raw_speaker}）")
           };
           Some(format!("- {label}: {snip}"))
         }
@@ -12682,7 +12711,7 @@ impl SessionManager {
     if needs_full_sync {
       if let Some(role) = my_role {
         sys_sections.push(format!(
-          "[Perspective]\nPlease focus your analysis and answer from the \"{role}\" perspective."
+          "[回答视角偏好]\n请重点从「{role}」视角进行分析与解答。"
         ));
       }
       if has_shared_ctx {
@@ -12691,25 +12720,25 @@ impl SessionManager {
         } else {
           Self::sanitize_shared_context_for_prompt(&group.shared_context)
         };
-        sys_sections.push(format!("[Context]\n{ctx_snip}"));
+        sys_sections.push(format!("[背景资料]\n{ctx_snip}"));
       }
       if !enabled_skills.is_empty() {
         let skill_lines = format_skill_lines(4000);
         if !skill_lines.is_empty() {
-          sys_sections.push(format!("[Output Rules]\n{}", skill_lines.join("\n")));
+          sys_sections.push(format!("[输出规范]\n{}", skill_lines.join("\n")));
         }
       }
     } else if has_shared_ctx || !enabled_skills.is_empty() || my_role.is_some() {
-      sys_sections.push("(Continue following the context and output rules provided earlier in this session.)".to_string());
+      sys_sections.push("（请继续遵循本会话已提供的背景资料与输出规范）".to_string());
     }
 
     if let Some(stage_inst) = stage_clean {
-      sys_sections.push(format!("[Stage Requirement]\n{stage_inst}"));
+      sys_sections.push(format!("[阶段要求]\n{stage_inst}"));
     }
 
     let mut user_sections: Vec<String> = Vec::new();
     if !history_lines.is_empty() {
-      user_sections.push(format!("[Prior Summary]\n{}", history_lines.join("\n")));
+      user_sections.push(format!("[上文纪要]\n{}", history_lines.join("\n")));
     }
 
     if is_a2a_active {
@@ -12719,10 +12748,10 @@ impl SessionManager {
         .filter(|m| *m != member_key)
         .filter_map(|m| Self::resolve_member_alias_locked(&locked, m))
         .collect::<Vec<_>>()
-        .join(", ");
+        .join("、");
       if !other_names.is_empty() {
         user_sections.push(format!(
-          "[Relay Instructions]\nIf follow-up review is needed, append an @mention at the end of your reply (options: {other_names}); otherwise omit @."
+          "[接力标记说明]\n如需补充复核，可在回答末尾附上 @标记（可选：{other_names}）；无需接力则不要写 @。"
         ));
       }
     }
@@ -12737,7 +12766,7 @@ impl SessionManager {
     }
 
     user_sections.push(format!(
-      "[Current Question]\n{}\n(Answer [Current Question] directly; do not repeat bracketed headers above)",
+      "[当前问题]\n{}\n（请直接回答「当前问题」，不要复述上方方括号标题）",
       clean_question
     ));
 
@@ -12998,7 +13027,7 @@ impl SessionManager {
         document.dispatchEvent(new Event('visibilitychange'));
         window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
         const txt = (document.body && document.body.innerText) || '';
-        const connecting = /(?:Connecting|Reconnecting|Offline)/i.test(txt.slice(0, 600));
+        const connecting = /(?:正在连接|连接中|Connecting|Reconnecting|离线|重连中)/i.test(txt.slice(0, 600));
         return JSON.stringify({ connecting });
       } catch (_) {
         return JSON.stringify({ connecting: false });
@@ -13301,7 +13330,7 @@ impl SessionManager {
                   msg_id,
                   GroupReplyStatus::Error,
                   Some(String::new()),
-                  Some(Some("Failed to inject message script into account page".to_string())),
+                  Some(Some("无法向该账号页面注入消息脚本".to_string())),
                   true,
                 )
                 .await;
@@ -13326,7 +13355,7 @@ impl SessionManager {
         let err_msg = send_res
           .get("error")
           .and_then(|v| v.as_str())
-          .unwrap_or("Failed to send message to this account")
+          .unwrap_or("向该账号发送消息失败")
           .to_string();
         let final_status = if status_str == "logged_out" || status_str == "needs_auth" {
           self
@@ -13410,7 +13439,7 @@ impl SessionManager {
                 } else {
                   last_pushed_text
                 }),
-                Some(Some("Page view closed or refreshed; connection interrupted".to_string())),
+                Some(Some("页面视图已关闭或刷新，连接中断".to_string())),
                 true,
               )
               .await;
@@ -13450,7 +13479,7 @@ impl SessionManager {
                 msg_id,
                 GroupReplyStatus::Error,
                 Some(String::new()),
-                Some(Some("Message remained stuck in sending state; switch to this account tab to check network and retry".to_string())),
+                Some(Some("发送后页面仍在发送中未发出，请切换至该账号页面检查网络后重试".to_string())),
                 true,
               )
               .await;
@@ -13506,7 +13535,7 @@ impl SessionManager {
                 GroupReplyStatus::NeedsAuth,
                 Some(final_text),
                 Some(Some(
-                  err_opt.unwrap_or_else(|| "Authorization prompt detected; open the account page and click Allow".to_string()),
+                  err_opt.unwrap_or_else(|| "检测到授权确认弹窗，请前往该账号页面点击允许".to_string()),
                 )),
                 true,
               )
@@ -13528,7 +13557,7 @@ impl SessionManager {
                 msg_id,
                 GroupReplyStatus::Error,
                 Some(final_text),
-                Some(Some(err_opt.unwrap_or_else(|| "Failed to generate reply".to_string()))),
+                Some(Some(err_opt.unwrap_or_else(|| "生成回复失败".to_string()))),
                 true,
               )
               .await;
@@ -13636,7 +13665,7 @@ impl SessionManager {
         msg_id,
         GroupReplyStatus::Error,
         Some(String::new()),
-        Some(Some("Timed out waiting for reply; switch to this account tab for details".to_string())),
+        Some(Some("等待回复超时，请切换至该账号页面查看详情".to_string())),
         true,
       )
       .await;
@@ -13679,9 +13708,9 @@ impl SessionManager {
       let is_external = member_key.provider_id.is_external();
       let (stage_inst, fallback_stage_inst, attachment) = if *idx == 0 {
         let s = if is_hark {
-          "Provide a clear, complete initial proposal and key rationale for [Current Question], written directly in your reply without omitting details.".to_string()
+          "请针对「当前问题」给出清晰完整的初始方案与关键依据，请直接在回复正文完整输出内容，不要省略。".to_string()
         } else {
-          "Provide a clear, complete initial proposal and key rationale for [Current Question].".to_string()
+          "请针对「当前问题」给出清晰完整的初始方案与关键依据。".to_string()
         };
         (s, None, None)
       } else {
@@ -13690,11 +13719,11 @@ impl SessionManager {
           .enumerate()
           .map(|(i, (speaker, text))| {
             let clean_label = if is_hark {
-              format!("Draft Key Point {}", i + 1)
+              format!("草稿要点{}", i + 1)
             } else if speaker.contains('@') {
-              format!("Stage {} Draft", i + 1)
+              format!("阶段{}初稿", i + 1)
             } else {
-              format!("Prior Draft ({speaker})")
+              format!("前稿（{speaker}）")
             };
             format!("### {clean_label}\n{}", text.trim())
           })
@@ -13703,19 +13732,19 @@ impl SessionManager {
 
         let format_with_body = |body: &str| -> String {
           if is_hark {
-            if stage_label.as_deref() == Some("Final Synthesis") {
+            if stage_label.as_deref() == Some("综合定稿") {
               format!(
-                "Combine the following draft proposal and review notes into a final, actionable conclusion written directly in full in your reply without omitting details:\n{body}"
+                "请结合以下待完善方案与修改建议，为我整理输出最终可直接落地的完整结论，请直接在回复正文完整输出内容，不要省略：\n{body}"
               )
             } else {
               format!(
-                "Below are draft proposal notes to refine; directly point out gaps, edge-case risks, and concrete improvements in full in your reply without omitting details:\n{body}"
+                "以下是一份待完善的方案要点，请直接为我指出其中的漏洞、边界风险与遗漏并给出具体修改建议，请直接在回复正文完整输出内容，不要省略：\n{body}"
               )
             }
-          } else if stage_label.as_deref() == Some("Final Synthesis") {
-            format!("Synthesize the following draft and review feedback into a final, actionable conclusion:\n{body}")
+          } else if stage_label.as_deref() == Some("综合定稿") {
+            format!("请结合以下初稿与审阅意见，整合输出最终可直接落地的完整结论：\n{body}")
           } else {
-            format!("Inspect the following draft for gaps, edge-case risks, and omissions, and provide concrete revisions:\n{body}")
+            format!("请检查以下初稿中的漏洞、边界风险与遗漏，并给出具体修正建议：\n{body}")
           }
         };
 
@@ -13725,22 +13754,22 @@ impl SessionManager {
         } else {
           let filename = format!("review-stage-{pos}.md");
           let attachment_note = if is_hark {
-            if stage_label.as_deref() == Some("Final Synthesis") {
+            if stage_label.as_deref() == Some("综合定稿") {
               format!(
-                "Read the attached `{filename}` document (containing prior drafts and review feedback) and output a complete, actionable final conclusion directly in your reply without omitting details."
+                "请完整阅读我附带的 `{filename}` 文档（内含前期方案与修改建议），为我整理输出最终可直接落地的完整结论，请直接在回复正文完整输出内容，不要省略。"
               )
             } else {
               format!(
-                "Read the attached `{filename}` document (containing draft proposal points), and directly point out gaps, edge-case risks, and concrete improvements in your reply without omitting details."
+                "请完整阅读我附带的 `{filename}` 文档（内含待完善的方案要点），直接为我指出其中的漏洞、边界风险与遗漏并给出具体修改建议，请直接在回复正文完整输出内容，不要省略。"
               )
             }
-          } else if stage_label.as_deref() == Some("Final Synthesis") {
+          } else if stage_label.as_deref() == Some("综合定稿") {
             format!(
-              "Read the drafts and review notes in the attached `{filename}` file and synthesize a final, actionable conclusion."
+              "请完整阅读附件 `{filename}` 中的初稿与审阅意见，整合输出最终可直接落地的完整结论。"
             )
           } else {
             format!(
-              "Read the prior draft in the attached `{filename}` file, identify gaps, edge-case risks, and omissions, and suggest concrete fixes."
+              "请完整阅读附件 `{filename}` 中的前期方案内容，检查其中的漏洞、边界风险与遗漏，并给出具体修正建议。"
             )
           };
           let truncated_body: String = full_prev_summary
@@ -13748,7 +13777,7 @@ impl SessionManager {
             .take(REVIEW_FALLBACK_CHAR_LIMIT)
             .collect();
           let fallback_body = if char_count > REVIEW_FALLBACK_CHAR_LIMIT {
-            format!("{truncated_body}\n...(remaining content truncated)")
+            format!("{truncated_body}\n...(后续超长内容已略)")
           } else {
             truncated_body
           };
@@ -13796,7 +13825,7 @@ impl SessionManager {
               rem_msg_id,
               GroupReplyStatus::Error,
               None,
-              Some(Some("Previous review stage did not complete; subsequent stages aborted".to_string())),
+              Some(Some("前序评审阶段未完成，已中止后续流程".to_string())),
               true,
             )
             .await;
@@ -13821,7 +13850,7 @@ impl SessionManager {
   ) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>> {
     Box::pin(async move {
     let stage_hint = if hop_depth > 0 {
-      Some(format!("A2A Relay Hop {hop_depth}"))
+      Some(format!("A2A 接力第 {hop_depth} 跳"))
     } else {
       None
     };
@@ -13920,7 +13949,7 @@ impl SessionManager {
       let speaker_alias = Self::resolve_member_alias_locked(&locked, &actual_key)
         .unwrap_or_else(|| actual_key.uuid.chars().take(6).collect());
       let next_hop = hop_depth + 1;
-      let stage_label = format!("A2A Relay #{next_hop}");
+      let stage_label = format!("A2A 接力 #{next_hop}");
       let mut next_visited = active_visited.clone();
       for k in &next_targets {
         if !next_visited.contains(k) {
@@ -13931,7 +13960,7 @@ impl SessionManager {
       let ts = now_ms();
       let snippet: String = reply_text.trim().chars().take(600).collect();
       let relay_prompt = format!(
-        "Please relay and respond to the previous output from \"{speaker_alias}\":\n{snippet}"
+        "请接力回应上一跳「{speaker_alias}」的协作结果：\n{snippet}"
       );
       let mut spawned = Vec::with_capacity(next_targets.len());
       for (offset, target_key) in next_targets.into_iter().enumerate() {
@@ -14191,23 +14220,23 @@ mod tests {
     let members = vec![
       (k1.clone(), "m1".to_string()),
       (k2.clone(), "m10".to_string()),
-      (k3.clone(), "Sparky".to_string()),
+      (k3.clone(), "小脑袋".to_string()),
     ];
 
     assert_eq!(
-      SessionManager::parse_at_mentions("test @m10 please ask @Sparky to check @m1 @m10", &members),
+      SessionManager::parse_at_mentions("test @m10 请和 @小脑袋帮我看看 @m1 @m10", &members),
       (false, vec![k2.clone(), k3.clone(), k1.clone()])
     );
     assert_eq!(
-      SessionManager::parse_at_mentions("email test@m1.com should not trigger", &members),
+      SessionManager::parse_at_mentions("email test@m1.com 不应触发", &members),
       (false, vec![])
     );
     assert_eq!(
-      SessionManager::parse_at_mentions("please @everyone give a conclusion", &members),
+      SessionManager::parse_at_mentions("请 @全体成员 给出结论", &members),
       (true, vec![])
     );
     assert_eq!(
-      SessionManager::parse_at_mentions("@all summarize", &members),
+      SessionManager::parse_at_mentions("@all 总结", &members),
       (true, vec![])
     );
   }
@@ -14223,9 +14252,9 @@ mod tests {
     let u2 = "00000000-0000-4000-8000-000000000202";
     let u_removed = "00000000-0000-4000-8000-000000000203";
 
-    let mut a1 = make_test_account(ProviderId::muse(), u1, "Architect-Alex");
+    let mut a1 = make_test_account(ProviderId::muse(), u1, "架构师-小明");
     a1.auth_state = AuthState::Authenticated;
-    let mut a2 = make_test_account(ProviderId::hark(), u2, "Reviewer-Sam");
+    let mut a2 = make_test_account(ProviderId::hark(), u2, "代码审查-小红");
     a2.auth_state = AuthState::Authenticated;
 
     let k1 = AccountKey {
@@ -14244,29 +14273,29 @@ mod tests {
     let group_id = "grp-prompt-1".to_string();
     let group = GroupChatRecord {
       id: group_id.clone(),
-      name: "Architecture Review Group".to_string(),
+      name: "架构评审群".to_string(),
       members: vec![k1.clone(), k2.clone()],
       created_at_ms: 100,
-      shared_context: "Core constraint: low memory, no inline comments".to_string(),
+      shared_context: "核心约束：低内存，禁止写注释".to_string(),
       shared_skills: vec![
         GroupSharedSkill {
           id: "sk1".to_string(),
-          name: "Concise Output".to_string(),
+          name: "简洁输出".to_string(),
           description: String::new(),
-          content: "Output conclusions and risks only".to_string(),
+          content: "只输出结论与风险".to_string(),
           enabled: true,
         },
         GroupSharedSkill {
           id: "sk2".to_string(),
-          name: "Disabled".to_string(),
+          name: "已禁用".to_string(),
           description: String::new(),
-          content: "Should not inject this skill".to_string(),
+          content: "不应注入此条技能".to_string(),
           enabled: false,
         },
       ],
       member_roles: vec![GroupMemberRole {
         member: k2.clone(),
-        role: "Review concurrency and edge cases".to_string(),
+        role: "审查并发与边界条件".to_string(),
       }],
       workflow_mode: GroupWorkflowMode::Parallel,
       max_relay_hops: 2,
@@ -14276,8 +14305,8 @@ mod tests {
           id: "msg-old-removed".to_string(),
           role: "assistant".to_string(),
           sender: Some(k_removed),
-          sender_name: "FormerMember-Old".to_string(),
-          content: "Preserved historical body content".to_string(),
+          sender_name: "离职成员-旧名".to_string(),
+          content: "历史保留正文内容".to_string(),
           created_at_ms: 90,
           status: GroupReplyStatus::Done,
           targets: Vec::new(),
@@ -14290,8 +14319,8 @@ mod tests {
           id: "msg-u-1".to_string(),
           role: "user".to_string(),
           sender: None,
-          sender_name: "Me".to_string(),
-          content: "@Architect-Alex @Reviewer-Sam please review".to_string(),
+          sender_name: "我".to_string(),
+          content: "@架构师-小明 @代码审查-小红 请评审".to_string(),
           created_at_ms: 100,
           status: GroupReplyStatus::Done,
           targets: vec![k1.clone(), k2.clone()],
@@ -14304,8 +14333,8 @@ mod tests {
           id: "msg-a-1".to_string(),
           role: "assistant".to_string(),
           sender: Some(k1.clone()),
-          sender_name: "Architect-Alex".to_string(),
-          content: "Recommend keeping concurrency cap at 2 to limit memory".to_string(),
+          sender_name: "架构师-小明".to_string(),
+          content: "建议保持上限 2 并发以控制内存".to_string(),
           created_at_ms: 101,
           status: GroupReplyStatus::Done,
           targets: Vec::new(),
@@ -14318,7 +14347,7 @@ mod tests {
           id: "msg-a-2".to_string(),
           role: "assistant".to_string(),
           sender: Some(k2.clone()),
-          sender_name: "Reviewer-Sam".to_string(),
+          sender_name: "代码审查-小红".to_string(),
           content: String::new(),
           created_at_ms: 102,
           status: GroupReplyStatus::Queued,
@@ -14351,35 +14380,35 @@ mod tests {
         11,
         "msg-a-2",
         "msg-u-1",
-        "@Architect-Alex @Reviewer-Sam please review",
+        "@架构师-小明 @代码审查-小红 请评审",
         None,
         0,
       )
       .await
       .unwrap();
-    assert!(p1.contains("Please focus your response from the perspective of \"Review concurrency and edge cases\"."));
-    assert!(p1.contains("Reference Context:\nCore constraint: low memory, no inline comments"));
-    assert!(p1.contains("Response Requirements:\n- [Concise Output]: Output conclusions and risks only"));
-    assert!(!p1.contains("Should not inject this skill"));
-    assert!(!p1.contains("[Prior Summary]"));
-    assert!(p1.contains("Question:\nplease review"));
-    assert!(!p1.contains("@Architect-Alex"));
-    assert!(!p1.contains("collaborat"));
-    assert!(!p1.contains("divide work"));
+    assert!(p1.contains("请侧重从「审查并发与边界条件」视角回答。"));
+    assert!(p1.contains("参考背景：\n核心约束：低内存，禁止写注释"));
+    assert!(p1.contains("回答要求：\n- 《简洁输出》：只输出结论与风险"));
+    assert!(!p1.contains("不应注入此条技能"));
+    assert!(!p1.contains("[上文纪要]"));
+    assert!(p1.contains("问题：\n请评审"));
+    assert!(!p1.contains("@架构师-小明"));
+    assert!(!p1.contains("协同"));
+    assert!(!p1.contains("分工"));
 
     let email_members = vec![
       (k1.clone(), "ldjx7@foxmail.com".to_string()),
       (k2.clone(), "ldjx.tc@gmail.com".to_string()),
     ];
     let stripped = SessionManager::strip_routing_mentions(
-      "@ldjx7@foxmail.com @ldjx.tc@gmail.com help me analyze free channels to try DeepSeek",
+      "@ldjx7@foxmail.com @ldjx.tc@gmail.com 帮我分析一下市面上有哪些渠道可以免费试用DeepSeekv",
       &email_members,
     );
-    assert_eq!(stripped, "help me analyze free channels to try DeepSeek");
-    assert_eq!(SessionManager::sanitize_history_assistant_text("Still sending\nIdle"), None);
+    assert_eq!(stripped, "帮我分析一下市面上有哪些渠道可以免费试用DeepSeekv");
+    assert_eq!(SessionManager::sanitize_history_assistant_text("仍在发送中\n空闲中"), None);
     assert_eq!(
-      SessionManager::sanitize_history_assistant_text("I don't collaborate with assistants from other accounts, but ask me directly to look up info"),
-      Some("ask me directly to look up info".to_string())
+      SessionManager::sanitize_history_assistant_text("我不和其他账号的助手一起协作分工，但直接找我能查资料"),
+      Some("直接找我能查资料".to_string())
     );
 
     {
@@ -14389,47 +14418,47 @@ mod tests {
         .insert((group_id.clone(), k2.clone()), (11, fp1));
     }
     let (_, _, p2, fp2) = mgr
-      .build_turn_prompt_for_member(&group_id, &k2, 11, "msg-a-2", "msg-u-1", "continue confirming", None, 0)
+      .build_turn_prompt_for_member(&group_id, &k2, 11, "msg-a-2", "msg-u-1", "继续确认", None, 0)
       .await
       .unwrap();
     assert_eq!(fp1, fp2);
-    assert_eq!(p2, "continue confirming");
+    assert_eq!(p2, "继续确认");
 
     let (_, _, p3, _) = mgr
-      .build_turn_prompt_for_member(&group_id, &k2, 22, "msg-a-2", "msg-u-1", "continue after reconnect", None, 0)
+      .build_turn_prompt_for_member(&group_id, &k2, 22, "msg-a-2", "msg-u-1", "重连后继续", None, 0)
       .await
       .unwrap();
-    assert!(p3.contains("Reference Context:\nCore constraint: low memory, no inline comments"));
+    assert!(p3.contains("参考背景：\n核心约束：低内存，禁止写注释"));
 
     let new_skill = vec![GroupSharedSkill {
       id: "sk1".to_string(),
-      name: "Concise Output".to_string(),
+      name: "简洁输出".to_string(),
       description: String::new(),
-      content: "Output conclusions and risks only".to_string(),
+      content: "只输出结论与风险".to_string(),
       enabled: true,
     }];
     let new_roles = vec![GroupMemberRole {
       member: k2.clone(),
-      role: "Review concurrency and edge cases".to_string(),
+      role: "审查并发与边界条件".to_string(),
     }];
     mgr
       .update_group_knowledge(
         group_id.clone(),
-        "New context: passed stress test".to_string(),
+        "新上下文：已通过压力测试".to_string(),
         new_skill,
         new_roles,
       )
       .await
       .unwrap();
     let (_, _, p4, _) = mgr
-      .build_turn_prompt_for_member(&group_id, &k2, 11, "msg-a-2", "msg-u-1", "check new context", None, 0)
+      .build_turn_prompt_for_member(&group_id, &k2, 11, "msg-a-2", "msg-u-1", "检查新上下文", None, 0)
       .await
       .unwrap();
-    assert!(p4.contains("Reference Context:\nNew context: passed stress test"));
+    assert!(p4.contains("参考背景：\n新上下文：已通过压力测试"));
 
     {
       let mut locked = mgr.inner.lock().await;
-      locked.store.accounts[0].alias = "SeniorArchitect-Alex".to_string();
+      locked.store.accounts[0].alias = "资深架构-大明".to_string();
     }
     let (_, _, p5, _) = mgr
       .build_turn_prompt_for_member(
@@ -14438,17 +14467,17 @@ mod tests {
         11,
         "msg-a-2",
         "msg-u-1",
-        "review notes sync",
-        Some("Please perform cross-review"),
+        "复核备注同步",
+        Some("请做交叉评审"),
         0,
       )
       .await
       .unwrap();
-    assert!(p5.contains("[Stage Requirement]\nPlease perform cross-review"));
-    assert!(p5.contains("[Context]\nNew context: passed stress test"));
-    assert!(p5.contains("- Known Reference: Recommend keeping concurrency cap at 2 to limit memory"));
-    assert!(p5.contains("- Known Reference: Preserved historical body content"));
-    assert!(!p5.contains("SeniorArchitect-Alex"));
+    assert!(p5.contains("[阶段要求]\n请做交叉评审"));
+    assert!(p5.contains("[背景资料]\n新上下文：已通过压力测试"));
+    assert!(p5.contains("- 已知参考: 建议保持上限 2 并发以控制内存"));
+    assert!(p5.contains("- 已知参考: 历史保留正文内容"));
+    assert!(!p5.contains("资深架构-大明"));
 
     let (_, _, p5_muse, _) = mgr
       .build_turn_prompt_for_member(
@@ -14457,14 +14486,14 @@ mod tests {
         11,
         "msg-a-2",
         "msg-u-1",
-        "review notes sync",
-        Some("Please perform cross-review"),
+        "复核备注同步",
+        Some("请做交叉评审"),
         0,
       )
       .await
       .unwrap();
-    assert!(p5_muse.contains("- Reference (SeniorArchitect-Alex): Recommend keeping concurrency cap at 2 to limit memory"));
-    assert!(p5_muse.contains("- Reference (FormerMember-Old): Preserved historical body content"));
+    assert!(p5_muse.contains("- 参考（资深架构-大明）: 建议保持上限 2 并发以控制内存"));
+    assert!(p5_muse.contains("- 参考（离职成员-旧名）: 历史保留正文内容"));
 
     let _ = std::fs::remove_dir_all(&temp_dir);
   }
@@ -14520,7 +14549,7 @@ mod tests {
       (k3.clone(), "Muse-C".to_string()),
     ];
     let picked = SessionManager::select_a2a_relay_targets(
-      "Draft ready; skip @DeepSeek-API self-check, ask @ClaudeCLI to review, or ask @Muse-C",
+      "我先给出初稿，请 @DeepSeek-API 自查无意义，请 @ClaudeCLI 复核，也可问 @Muse-C",
       &api_key,
       &members,
       &[api_key.clone()],
@@ -14529,7 +14558,7 @@ mod tests {
     assert_eq!(picked, vec![cli_key.clone(), k3.clone()]);
 
     let visited_blocked = SessionManager::select_a2a_relay_targets(
-      "Hand back to @DeepSeek-API or @ClaudeCLI",
+      "再交回 @DeepSeek-API 或 @ClaudeCLI",
       &k3,
       &members,
       &[api_key.clone(), cli_key.clone(), k3.clone()],
@@ -14544,11 +14573,11 @@ mod tests {
       locked.store.accounts.push(acc);
       locked.store.group_chats.push(GroupChatRecord {
         id: "g-hybrid-1".to_string(),
-        name: "Hybrid Group".to_string(),
+        name: "混合群".to_string(),
         members: vec![api_key.clone(), cli_key.clone(), k3.clone()],
         created_at_ms: 1,
         messages: vec![],
-        shared_context: "Background constraint: low power".to_string(),
+        shared_context: "背景约束：低功耗".to_string(),
         shared_skills: vec![],
         member_roles: vec![],
         workflow_mode: GroupWorkflowMode::A2aRelay,
@@ -14562,11 +14591,11 @@ mod tests {
     }
 
     let (sys, usr, full, _) = mgr
-      .build_turn_prompt_for_member("g-hybrid-1", &api_key, 0, "m1", "u1", "Start review", None, 0)
+      .build_turn_prompt_for_member("g-hybrid-1", &api_key, 0, "m1", "u1", "开始评审", None, 0)
       .await
       .unwrap();
-    assert!(sys.contains("[Context]\nBackground constraint: low power"));
-    assert!(usr.contains("[Relay Instructions]"));
+    assert!(sys.contains("[背景资料]\n背景约束：低功耗"));
+    assert!(usr.contains("[接力标记说明]"));
     assert!(full.contains("ClaudeCLI"));
 
     let wf_snap = mgr
@@ -14592,11 +14621,11 @@ mod tests {
   #[tokio::test]
   async fn evaluate_account_quota_handles_muse_extra_hark_caps_and_remaining_fallback() {
     let sanitized = SessionManager::sanitize_shared_context_for_prompt(
-      "Core constraint: low memory\n[Round Summary · What can you do]\n- a@gmail.com: Reply one\n- b@x.com: Reply two\n- Note: keep",
+      "核心约束：低内存\n[本轮结论汇总 · 可以帮我做什么]\n- a@gmail.com: 回复一\n- b@x.com: 回复二\n- 备注: 保留",
     );
     assert_eq!(
       sanitized,
-      "Core constraint: low memory\nExisting conclusions (Topic: What can you do)\n- Viewpoint 1: Reply one\n- Viewpoint 2: Reply two\n- Note: keep"
+      "核心约束：低内存\n已有结论（议题：可以帮我做什么）\n- 观点1: 回复一\n- 观点2: 回复二\n- 备注: 保留"
     );
     let mut muse_healthy = make_test_account(
       ProviderId::muse(),
@@ -14604,8 +14633,8 @@ mod tests {
       "Muse-Healthy",
     );
     muse_healthy.quota_detail = Some(QuotaDetail {
-      plan_label: "5h".to_string(),
-      plan_value: "Remaining 80%".to_string(),
+      plan_label: "5小时".to_string(),
+      plan_value: "剩余 80%".to_string(),
       plan_subtext: None,
       plan_used_percent: Some(20),
       extra_label: None,
@@ -14625,12 +14654,12 @@ mod tests {
       "Muse-Extra",
     );
     muse_using_extra.quota_detail = Some(QuotaDetail {
-      plan_label: "5h".to_string(),
-      plan_value: "Exhausted".to_string(),
+      plan_label: "5小时".to_string(),
+      plan_value: "用尽".to_string(),
       plan_subtext: None,
       plan_used_percent: Some(100),
-      extra_label: Some("Extra".to_string()),
-      extra_value: Some("Remaining 70%".to_string()),
+      extra_label: Some("额外".to_string()),
+      extra_value: Some("剩余 70%".to_string()),
       extra_subtext: None,
       extra_used_percent: Some(30),
     });
@@ -14645,12 +14674,12 @@ mod tests {
       "Hark-MonthFull",
     );
     hark_monthly_full.quota_detail = Some(QuotaDetail {
-      plan_label: "Daily".to_string(),
-      plan_value: "Remaining 90%".to_string(),
+      plan_label: "每日".to_string(),
+      plan_value: "剩余 90%".to_string(),
       plan_subtext: None,
       plan_used_percent: Some(10),
-      extra_label: Some("Monthly cap".to_string()),
-      extra_value: Some("Full".to_string()),
+      extra_label: Some("月上限".to_string()),
+      extra_value: Some("已满".to_string()),
       extra_subtext: None,
       extra_used_percent: Some(100),
     });
@@ -14704,7 +14733,7 @@ mod tests {
     locked.store.accounts = vec![a1, a2, a3];
     locked.store.group_chats.push(GroupChatRecord {
       id: "g-auto-1".to_string(),
-      name: "Auto-Rotation Group".to_string(),
+      name: "自动轮换群".to_string(),
       members: vec![k1.clone(), k2.clone(), k3.clone()],
       created_at_ms: 1,
       messages: Vec::new(),
@@ -14717,7 +14746,7 @@ mod tests {
     });
     let eligible = SessionManager::collect_group_eligible_members_locked(&locked, 0);
 
-    // Initial selection picks Muse-2 with the highest remaining quota
+    // 首次选择剩余额度最高的 Muse-2
     let (picked1, _) = SessionManager::select_auto_channel_account_locked(
       &locked,
       "g-auto-1",
@@ -14729,7 +14758,7 @@ mod tests {
     .unwrap();
     assert_eq!(picked1, k2);
 
-    // Sticky reuse: even when Muse-2 usage rises to 70% (<85%) and Muse-1 has more idle headroom, keep Muse-2
+    // 粘性复用：即使 Muse-2 用量涨到 70%（仍 <85%），且 Muse-1 更空闲，仍继续粘性复用 Muse-2
     locked
       .group_channel_last_account
       .insert(("g-auto-1".to_string(), ProviderId::muse()), k2.clone());
@@ -14745,7 +14774,7 @@ mod tests {
     .unwrap();
     assert_eq!(picked_sticky, k2);
 
-    // Threshold switch: once Muse-2 usage reaches >=85%, switch to Muse-1 with most remaining quota
+    // 阈值切换：Muse-2 用量 >=85% 后自动切换到剩余最多的 Muse-1
     locked.store.accounts[1].quota_percent = Some(10); // 90% used
     let (picked_switch, _) = SessionManager::select_auto_channel_account_locked(
       &locked,
@@ -14758,7 +14787,7 @@ mod tests {
     .unwrap();
     assert_eq!(picked_switch, k1);
 
-    // Cooldown and failover exclusion: after Muse-1 enters cooldown, prefer Muse-2 even with low headroom, never Muse-3 (depleted)
+    // 冷却与故障转移排除：Muse-1 进入冷却后，即使 Muse-2 偏低也优先于冷却中的 Muse-1；且耗尽的 Muse-3 不会被选到
     locked
       .account_cooldown_until_ms
       .insert(k1.clone(), 50_000);
@@ -14773,7 +14802,7 @@ mod tests {
     .unwrap();
     assert_eq!(picked_cooldown_avoid, k2);
 
-    // Return a clear error when only depleted accounts remain
+    // 仅剩耗尽账号时返回清晰错误
     let err = SessionManager::select_auto_channel_account_locked(
       &locked,
       "g-auto-1",
@@ -14783,7 +14812,7 @@ mod tests {
       5_000,
     )
     .unwrap_err();
-    assert!(err.contains("exhausted") || err.contains("authorization"));
+    assert!(err.contains("耗尽") || err.contains("待授权"));
 
     drop(locked);
     let _ = std::fs::remove_dir_all(&temp_dir);
@@ -14829,7 +14858,7 @@ mod tests {
     locked.store.accounts = vec![am1, am2, ah1, ah2];
     locked.store.group_chats.push(GroupChatRecord {
       id: "g-mutex-1".to_string(),
-      name: "Mutex Test Group".to_string(),
+      name: "互斥测试群".to_string(),
       members: vec![m1.clone(), m2.clone(), h1.clone(), h2.clone()],
       created_at_ms: 1,
       messages: Vec::new(),
@@ -14842,12 +14871,12 @@ mod tests {
     });
     let eligible = SessionManager::collect_group_eligible_members_locked(&locked, 0);
 
-    // Explicit @Muse1 + auto_channels=["muse", "hark"]:
-    // Muse channel is mutually excluded by @Muse1; cross-channel Hark auto-selects Hark2 (highest remaining)
+    // 显式点名 @Muse1 + 同时传 auto_channels=["muse", "hark"]：
+    // Muse 渠道与 @Muse1 互斥被过滤；跨渠道的 Hark 自动按最高剩余额度选中 Hark2
     let routed = SessionManager::resolve_group_dispatch_targets_locked(
       &mut locked,
       "g-mutex-1",
-      "@Muse1 please check",
+      "@Muse1 请看下",
       &eligible,
       Some(vec![m2.clone()]),
       Some(vec!["muse".to_string(), "hark".to_string()]),
@@ -14860,11 +14889,11 @@ mod tests {
     assert_eq!(routed[1].0, h2);
     assert_eq!(routed[1].2, Some(ProviderId::hark()));
 
-    // No inline @mention, only target_members=[Muse1] + auto_channels=["muse", "hark"]
+    // 无正文 @，仅传 target_members=[Muse1] + auto_channels=["muse", "hark"]
     let routed_chip = SessionManager::resolve_group_dispatch_targets_locked(
       &mut locked,
       "g-mutex-1",
-      "Compare these two implementations",
+      "对比这两种实现",
       &eligible,
       Some(vec![m1.clone()]),
       Some(vec!["muse".to_string(), "hark".to_string()]),
@@ -14884,41 +14913,41 @@ mod tests {
   #[test]
   fn clean_reply_text_and_hark_prompt_adaptation() {
     assert_eq!(
-      SessionManager::clean_extracted_reply_text("Gemini said\nReceived! Hello, how can I help you?"),
-      "Received! Hello, how can I help you?"
+      SessionManager::clean_extracted_reply_text("Gemini 说\n收到！你好，有什么我可以帮你的吗？"),
+      "收到！你好，有什么我可以帮你的吗？"
     );
     assert_eq!(
       SessionManager::clean_extracted_reply_text("Gemini said: Hello there"),
       "Hello there"
     );
     assert_eq!(
-      SessionManager::clean_extracted_reply_text("Gemini said"),
+      SessionManager::clean_extracted_reply_text("Gemini 说"),
       ""
     );
     assert_eq!(
-      SessionManager::clean_extracted_reply_text("Gemini said that is right, indeed."),
-      "Gemini said that is right, indeed."
+      SessionManager::clean_extracted_reply_text("Gemini 说的是对的，确实如此。"),
+      "Gemini 说的是对的，确实如此。"
     );
 
     assert_eq!(
-      SessionManager::adapt_question_for_hark("Hello everyone, please reply upon receipt"),
-      "Hello, please reply upon receipt"
+      SessionManager::adapt_question_for_hark("各位好，收到请回复"),
+      "你好，收到请回复"
     );
     assert_eq!(
-      SessionManager::adapt_question_for_hark("What do you all think of this plan"),
-      "What do you think of this plan"
+      SessionManager::adapt_question_for_hark("大家觉得这个方案怎么样"),
+      "你觉得这个方案怎么样"
     );
     assert_eq!(
-      SessionManager::adapt_question_for_hark("Most cases are unaffected"),
-      "Most cases are unaffected"
+      SessionManager::adapt_question_for_hark("大部分情况不受影响"),
+      "大部分情况不受影响"
     );
 
     let hark_ctx = SessionManager::sanitize_shared_context_for_hark(
-      "[Round Summary · API Plan]\n- a@gmail.com: Use REST\n- Constraint: low memory",
+      "[本轮结论汇总 · API方案]\n- a@gmail.com: 使用 REST\n- 约束: 低内存",
     );
-    assert!(hark_ctx.contains("Background points (API Plan):"));
-    assert!(hark_ctx.contains("- Use REST"));
-    assert!(!hark_ctx.contains("Viewpoint 1"));
+    assert!(hark_ctx.contains("背景要点（API方案）："));
+    assert!(hark_ctx.contains("- 使用 REST"));
+    assert!(!hark_ctx.contains("观点1"));
   }
 
   #[tokio::test]
@@ -14956,7 +14985,7 @@ mod tests {
       pending_cleanup: Vec::new(),
       group_chats: vec![GroupChatRecord {
         id: "g-err-1".to_string(),
-        name: "Error State Test Group".to_string(),
+        name: "异常状态测试群".to_string(),
         members: vec![k1.clone(), k2.clone()],
         created_at_ms: 1,
         messages: vec![],
@@ -15009,14 +15038,14 @@ mod tests {
       &mut locked,
       k1.clone(),
       vid,
-      "Page error; check proxy or clear data and re-login",
+      "页面出错，请检查代理或清理重登",
     )
     .expect("should emit snapshot on page error");
     assert_eq!(snap_err.account_errors.len(), 1);
     assert_eq!(snap_err.account_errors[0].uuid, k1.uuid);
     assert_eq!(
       snap_err.account_errors[0].message,
-      "Page error; check proxy or clear data and re-login"
+      "页面出错，请检查代理或清理重登"
     );
 
     let eligible = SessionManager::collect_group_eligible_members_locked(&locked, 0);
@@ -15045,7 +15074,7 @@ mod tests {
       &mut locked,
       k1.clone(),
       vid,
-      "Session error; please sign out or clear and re-login",
+      "登录态异常，请退出或清理重登",
     )
     .expect("re-insert page error");
     let snap_logged_out = SessionManager::apply_logged_out_state_locked(&mut locked, &k1, vid)
@@ -15065,7 +15094,7 @@ mod tests {
       &mut locked,
       k1.clone(),
       vid,
-      "Secondary error",
+      "二次异常",
     )
     .expect("insert page error while already logged out");
     let snap_still_logged_out =
@@ -15086,7 +15115,7 @@ mod tests {
     let mut acc = make_test_account(
       ProviderId::muse(),
       "00000000-0000-4000-8000-000000000903",
-      "Pending Account",
+      "待登录账号",
     );
     acc.auto_alias = true;
     acc.auth_state = AuthState::Unknown;
@@ -15140,13 +15169,13 @@ mod tests {
       });
     }
 
-    // 1. Soft fallback updates alias to "Signed-in Account" while keeping auto_alias = true.
+    // 1. Soft fallback updates alias to "已登录账号" while keeping auto_alias = true.
     let (snap1, became_auth1, _, _) = SessionManager::apply_detected_metadata_locked(
       &mut locked,
       &key,
       vid,
       None,
-      Some("Signed-in Account".to_string()),
+      Some("已登录账号".to_string()),
       None,
       None,
       None,
@@ -15154,10 +15183,10 @@ mod tests {
     );
     assert!(became_auth1);
     assert!(snap1.is_some());
-    assert_eq!(locked.store.accounts[0].alias, "Signed-in Account");
+    assert_eq!(locked.store.accounts[0].alias, "已登录账号");
     assert!(locked.store.accounts[0].auto_alias);
 
-    // 2. Display name replaces generic "Signed-in Account" while still keeping auto_alias = true.
+    // 2. Display name replaces generic "已登录账号" while still keeping auto_alias = true.
     let (snap2, _, _, _) = SessionManager::apply_detected_metadata_locked(
       &mut locked,
       &key,
@@ -15189,14 +15218,14 @@ mod tests {
     assert_eq!(locked.store.accounts[0].alias, "alice@gmail.com");
     assert!(!locked.store.accounts[0].auto_alias);
 
-    // 4. Logout on a soft-fallback placeholder reverts "Signed-in Account" -> "Pending Account".
-    locked.store.accounts[0].alias = "Signed-in Account".to_string();
+    // 4. Logout on a soft-fallback placeholder reverts "已登录账号" -> "待登录账号".
+    locked.store.accounts[0].alias = "已登录账号".to_string();
     locked.store.accounts[0].auto_alias = true;
     let snap_out = SessionManager::apply_logged_out_state_locked(&mut locked, &key, vid)
       .expect("logout should emit snapshot");
     let out_acc = &snap_out.accounts[0];
     assert_eq!(out_acc.auth_state, AuthState::LoggedOut);
-    assert_eq!(out_acc.alias, "Pending Account");
+    assert_eq!(out_acc.alias, "待登录账号");
     assert!(out_acc.auto_alias);
 
     drop(locked);

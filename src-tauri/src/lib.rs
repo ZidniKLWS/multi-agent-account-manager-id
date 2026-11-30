@@ -94,7 +94,7 @@ async fn copy_account_cookie(
   uuid: String,
 ) -> Result<(), String> {
   if webview.label() != "manager" {
-    return Err("Cookies can only be copied from the manager view".to_string());
+    return Err("仅账号管理页可以复制 Cookie".to_string());
   }
   mgr.copy_account_cookie(&app, &provider_id, &uuid).await
 }
@@ -109,7 +109,7 @@ async fn import_account_cookies(
   raw_cookies: String,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Cookies can only be imported from the manager view".to_string());
+    return Err("仅账号管理页可以导入 Cookie".to_string());
   }
   mgr
     .import_account_cookies(&app, &provider_id, &uuid, &raw_cookies)
@@ -134,7 +134,7 @@ async fn reorder_accounts(
   ordered_uuids: Vec<String>,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Accounts can only be reordered from the manager view".to_string());
+    return Err("仅账号管理页可以调整账号顺序".to_string());
   }
   mgr.reorder_accounts(&provider_id, ordered_uuids).await
 }
@@ -146,7 +146,7 @@ async fn reveal_downloaded_file(
   download_id: u64,
 ) -> Result<(), String> {
   if webview.label() != "manager" {
-    return Err("Downloads can only be revealed from the manager view".to_string());
+    return Err("仅账号管理页可以打开下载文件夹".to_string());
   }
   mgr.reveal_downloaded_file(download_id).await
 }
@@ -210,7 +210,7 @@ async fn test_account_proxy(
   proxy_url: String,
 ) -> Result<ProxyTestResult, String> {
   if webview.label() != "manager" {
-    return Err("Proxy tests can only run from the manager view".to_string());
+    return Err("仅账号管理页可以测试代理连接".to_string());
   }
   mgr.test_account_proxy(&provider_id, &proxy_url).await
 }
@@ -224,7 +224,7 @@ async fn reload_account(
   uuid: String,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Accounts can only be reloaded from the manager view".to_string());
+    return Err("仅账号管理页可以刷新账号".to_string());
   }
   mgr.reload_account(&app, &provider_id, &uuid).await
 }
@@ -238,7 +238,7 @@ async fn clear_account_data(
   uuid: String,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Account cache can only be cleared from the manager view".to_string());
+    return Err("仅账号管理页可以清理账号缓存".to_string());
   }
   mgr.clear_account_data(&app, &provider_id, &uuid).await
 }
@@ -255,7 +255,7 @@ async fn update_app_settings(
   silent_sync_interval_mins: Option<u16>,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("App settings can only be modified from the manager view".to_string());
+    return Err("仅账号管理页可以修改应用设置".to_string());
   }
   mgr
     .update_app_settings(
@@ -279,7 +279,7 @@ async fn export_sync_bundle(
   account_keys: Option<Vec<String>>,
 ) -> Result<ExportSyncBundleResponse, String> {
   if webview.label() != "manager" {
-    return Err("Sync backups can only be exported from the manager view".to_string());
+    return Err("仅账号管理页可以导出同步备份".to_string());
   }
   mgr
     .export_sync_bundle(
@@ -301,7 +301,7 @@ async fn import_sync_bundle(
   include_proxy: Option<bool>,
 ) -> Result<ImportSyncBundleResponse, String> {
   if webview.label() != "manager" {
-    return Err("Sync backups can only be imported from the manager view".to_string());
+    return Err("仅账号管理页可以导入同步备份".to_string());
   }
   mgr
     .import_sync_bundle(&app, bundle_json, passphrase, include_proxy.unwrap_or(false))
@@ -318,7 +318,7 @@ async fn start_lan_sync_share(
   account_keys: Option<Vec<String>>,
 ) -> Result<LanSyncShareInfo, String> {
   if webview.label() != "manager" {
-    return Err("LAN sync can only be started from the manager view".to_string());
+    return Err("仅账号管理页可以开启局域网同步".to_string());
   }
   mgr
     .start_lan_sync_share(
@@ -340,7 +340,7 @@ async fn start_relay_sync_share(
   account_keys: Option<Vec<String>>,
 ) -> Result<LanSyncShareInfo, String> {
   if webview.label() != "manager" {
-    return Err("Encrypted relay sync can only be started from the manager view".to_string());
+    return Err("仅账号管理页可以开启加密中转同步".to_string());
   }
   mgr
     .start_relay_sync_share(
@@ -359,7 +359,7 @@ async fn stop_lan_sync_share(
   webview: tauri::Webview,
 ) -> Result<(), String> {
   if webview.label() != "manager" {
-    return Err("Sync sharing can only be stopped from the manager view".to_string());
+    return Err("仅账号管理页可以停止同步共享".to_string());
   }
   mgr.stop_lan_sync_share(&app).await
 }
@@ -374,7 +374,7 @@ async fn pull_lan_sync_share(
   include_proxy: Option<bool>,
 ) -> Result<ImportSyncBundleResponse, String> {
   if webview.label() != "manager" {
-    return Err("LAN sync can only be pulled from the manager view".to_string());
+    return Err("仅账号管理页可以拉取局域网同步".to_string());
   }
   mgr
     .pull_lan_sync_share(&app, address, passphrase, include_proxy.unwrap_or(false))
@@ -388,7 +388,7 @@ async fn scan_sync_qr_code(
   webview: tauri::Webview,
 ) -> Result<ScanQrResult, String> {
   if webview.label() != "manager" {
-    return Err("QR code sync can only be started from the manager view".to_string());
+    return Err("仅账号管理页可以调用扫码同步".to_string());
   }
   mgr.scan_sync_qr_code(&app).await
 }
@@ -404,7 +404,7 @@ async fn test_webdav_sync(
   filename: Option<String>,
 ) -> Result<WebDavTestResult, String> {
   if webview.label() != "manager" {
-    return Err("WebDAV sync can only be tested from the manager view".to_string());
+    return Err("仅账号管理页可以测试 WebDAV 同步".to_string());
   }
   mgr
     .test_webdav_sync(&app, url, username, password, filename)
@@ -425,7 +425,7 @@ async fn push_webdav_sync(
   account_keys: Option<Vec<String>>,
 ) -> Result<WebDavPushResult, String> {
   if webview.label() != "manager" {
-    return Err("WebDAV sync can only be uploaded from the manager view".to_string());
+    return Err("仅账号管理页可以上传 WebDAV 同步".to_string());
   }
   mgr
     .push_webdav_sync(
@@ -454,7 +454,7 @@ async fn pull_webdav_sync(
   include_proxy: Option<bool>,
 ) -> Result<ImportSyncBundleResponse, String> {
   if webview.label() != "manager" {
-    return Err("WebDAV sync can only be pulled from the manager view".to_string());
+    return Err("仅账号管理页可以拉取 WebDAV 同步".to_string());
   }
   mgr
     .pull_webdav_sync(
@@ -477,7 +477,7 @@ async fn select_group_chat(
   group_id: Option<String>,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Group chats can only be switched from the manager view".to_string());
+    return Err("仅账号管理页可以切换群聊".to_string());
   }
   mgr.select_group_chat(&app, group_id).await
 }
@@ -491,7 +491,7 @@ async fn create_group_chat(
   members: Vec<AccountKey>,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Group chats can only be created from the manager view".to_string());
+    return Err("仅账号管理页可以创建群聊".to_string());
   }
   mgr.create_group_chat(&app, name, members).await
 }
@@ -506,7 +506,7 @@ async fn update_group_chat(
   members: Vec<AccountKey>,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Group chats can only be edited from the manager view".to_string());
+    return Err("仅账号管理页可以编辑群聊".to_string());
   }
   mgr.update_group_chat(&app, group_id, name, members).await
 }
@@ -519,7 +519,7 @@ async fn delete_group_chat(
   group_id: String,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Group chats can only be deleted from the manager view".to_string());
+    return Err("仅账号管理页可以删除群聊".to_string());
   }
   mgr.delete_group_chat(&app, group_id).await
 }
@@ -535,7 +535,7 @@ async fn send_group_message(
   auto_channels: Option<Vec<String>>,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Group messages can only be sent from the manager view".to_string());
+    return Err("仅账号管理页可以发送群聊消息".to_string());
   }
   mgr
     .send_group_message(&app, group_id, content, target_members, auto_channels)
@@ -551,7 +551,7 @@ async fn retry_group_message(
   msg_id: String,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Group messages can only be retried from the manager view".to_string());
+    return Err("仅账号管理页可以重试群聊消息".to_string());
   }
   mgr.retry_group_message(&app, group_id, msg_id).await
 }
@@ -565,7 +565,7 @@ async fn sync_group_message_reply(
   msg_id: String,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Group replies can only be synced from the manager view".to_string());
+    return Err("仅账号管理页可以同步群聊回复".to_string());
   }
   mgr.sync_group_message_reply(&app, group_id, msg_id).await
 }
@@ -577,7 +577,7 @@ async fn clear_group_messages(
   group_id: String,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Group messages can only be cleared from the manager view".to_string());
+    return Err("仅账号管理页可以清空群聊记录".to_string());
   }
   mgr.clear_group_messages(group_id).await
 }
@@ -590,7 +590,7 @@ async fn start_group_new_topic(
   keep_shared_context: bool,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("New topics can only be started from the manager view".to_string());
+    return Err("仅账号管理页可以开启新话题".to_string());
   }
   mgr.start_group_new_topic(group_id, keep_shared_context).await
 }
@@ -605,7 +605,7 @@ async fn update_group_knowledge(
   member_roles: Vec<GroupMemberRole>,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Group knowledge settings can only be saved from the manager view".to_string());
+    return Err("仅账号管理页可以保存群聊知识配置".to_string());
   }
   mgr
     .update_group_knowledge(group_id, shared_context, shared_skills, member_roles)
@@ -620,7 +620,7 @@ async fn append_group_shared_context(
   snippet: String,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Shared group context can only be appended from the manager view".to_string());
+    return Err("仅账号管理页可以沉淀群聊上下文".to_string());
   }
   mgr.append_group_shared_context(group_id, snippet).await
 }
@@ -641,7 +641,7 @@ async fn upsert_external_agent(
   workdir: Option<String>,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("API / CLI members can only be managed from the manager view".to_string());
+    return Err("仅账号管理页可以管理 API / CLI 成员".to_string());
   }
   mgr
     .upsert_external_agent(id, kind, name, base_url, api_key, model, command, args, workdir)
@@ -655,7 +655,7 @@ async fn delete_external_agent(
   id: String,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("API / CLI members can only be deleted from the manager view".to_string());
+    return Err("仅账号管理页可以删除 API / CLI 成员".to_string());
   }
   mgr.delete_external_agent(id).await
 }
@@ -669,7 +669,7 @@ async fn update_group_workflow(
   max_relay_hops: u8,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Collaboration modes can only be modified from the manager view".to_string());
+    return Err("仅账号管理页可以修改协作模式".to_string());
   }
   mgr
     .update_group_workflow(group_id, workflow_mode, max_relay_hops)
@@ -684,7 +684,7 @@ async fn reset_group_thread_binding(
   member: AccountKey,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Member thread bindings can only be reset from the manager view".to_string());
+    return Err("仅账号管理页可以重置成员绑定会话".to_string());
   }
   mgr.reset_group_thread_binding(group_id, member).await
 }
@@ -695,7 +695,7 @@ async fn get_site_adapters(
   webview: tauri::Webview,
 ) -> Result<SiteAdaptersSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Site adapter rules can only be viewed from the manager view".to_string());
+    return Err("仅账号管理页可以查看站点适配规则".to_string());
   }
   Ok(mgr.get_site_adapters().await)
 }
@@ -707,7 +707,7 @@ async fn save_site_adapter_overrides(
   raw_json: String,
 ) -> Result<SiteAdaptersSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Site adapter rules can only be saved from the manager view".to_string());
+    return Err("仅账号管理页可以保存站点适配规则".to_string());
   }
   mgr.save_site_adapter_overrides(raw_json).await
 }
@@ -718,7 +718,7 @@ async fn reset_site_adapter_overrides(
   webview: tauri::Webview,
 ) -> Result<SiteAdaptersSnapshot, String> {
   if webview.label() != "manager" {
-    return Err("Site adapter rules can only be reset from the manager view".to_string());
+    return Err("仅账号管理页可以重置站点适配规则".to_string());
   }
   mgr.reset_site_adapter_overrides().await
 }
@@ -762,9 +762,9 @@ pub fn run() {
         use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
         use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 
-        let toggle_item = MenuItem::with_id(app, "tray_toggle", "Show / Hide Window", true, None::<&str>)?;
+        let toggle_item = MenuItem::with_id(app, "tray_toggle", "显示 / 隐藏窗口", true, None::<&str>)?;
         let sep_item = PredefinedMenuItem::separator(app)?;
-        let quit_item = MenuItem::with_id(app, "tray_quit", "Quit MusK", true, None::<&str>)?;
+        let quit_item = MenuItem::with_id(app, "tray_quit", "退出叠号", true, None::<&str>)?;
         let tray_menu = Menu::with_items(app, &[&toggle_item, &sep_item, &quit_item])?;
         let tray_icon = match app.default_window_icon().cloned() {
           Some(icon) => icon,
@@ -773,7 +773,7 @@ pub fn run() {
         let _tray = TrayIconBuilder::with_id("main-tray")
           .icon(tray_icon)
           .menu(&tray_menu)
-          .tooltip("MusK · Multi-Agent Account Manager")
+          .tooltip("叠号 · AI 助手账号切换器")
           .show_menu_on_left_click(false)
           .on_menu_event(|app_handle, event| match event.id().as_ref() {
             "tray_toggle" => SessionManager::toggle_main_window(app_handle),
