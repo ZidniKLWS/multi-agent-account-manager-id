@@ -52,6 +52,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
+import androidx.webkit.ProxyConfig
+import androidx.webkit.ProxyController
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import org.json.JSONObject
@@ -102,6 +104,7 @@ class AccountWebActivity : AppCompatActivity() {
     private var lastDownloadedUri: Uri? = null
     private var lastDownloadedMime: String = "*/*"
     private var lastDownloadedFallbackDir: File? = null
+    private var proxyOverrideApplied: Boolean = false
 
     private data class BlobInitMeta(
         val generation: Long,
@@ -156,7 +159,7 @@ class AccountWebActivity : AppCompatActivity() {
                 if (window.__maamNetHooked) return;
                 window.__maamNetHooked = true;
                 const initHost = (location.hostname || '').toLowerCase();
-                const isPrimaryHost = initHost === 'muse.ai' || initHost.endsWith('.muse.ai') || initHost === 'app.hark.com' || initHost.endsWith('.hark.com');
+                const isPrimaryHost = initHost === 'muse.ai' || initHost.endsWith('.muse.ai') || initHost === 'app.hark.com' || initHost.endsWith('.hark.com') || initHost === 'cue.im' || initHost.endsWith('.cue.im') || initHost === 'manus.im' || initHost.endsWith('.manus.im');
                 const setQuota = (text, pct) => {
                   if (!text) return;
                   const cleanPct = typeof pct === 'number' && Number.isFinite(pct)
@@ -639,7 +642,7 @@ class AccountWebActivity : AppCompatActivity() {
                 const customBase = isCustom ? baseDomain(customHost) : '';
                 const isPrimary = isCustom
                   ? (matchesDomain(host, customHost) || matchesDomain(host, customBase))
-                  : (host === 'muse.ai' || host.endsWith('.muse.ai') || host === 'app.hark.com' || host.endsWith('.hark.com'));
+                  : (host === 'muse.ai' || host.endsWith('.muse.ai') || host === 'app.hark.com' || host.endsWith('.hark.com') || host === 'cue.im' || host.endsWith('.cue.im') || host === 'manus.im' || host.endsWith('.manus.im'));
                 const isExternalLoginHost =
                   host === 'meta.com' || host.endsWith('.meta.com') ||
                   host === 'facebook.com' || host.endsWith('.facebook.com') ||
@@ -689,7 +692,18 @@ class AccountWebActivity : AppCompatActivity() {
                 if (!isPrimary) {
                   return makeLoading();
                 }
-                if (/^\/(login|signin|signup|auth)\b/.test(path)) {
+                if (host === 'cue.im' || host.endsWith('.cue.im')) {
+                  const hasCueTok = /(?:^|;\s*)(?:cue_session_id|session_id)=[^;]+/.test(document.cookie || '');
+                  if (path === '/' || path === '') {
+                    if (!hasCueTok) {
+                      location.replace('/login?from=desktop&type=signIn&desktopAgents=1&redirectUrl=' + encodeURIComponent('https://cue.im/login-success?desktopAgents=1&agentsScheme=cue'));
+                      return makeLoggedOut();
+                    }
+                    location.replace('/login-success?desktopAgents=1&agentsScheme=cue');
+                    return makeLoading();
+                  }
+                }
+                if (/^\/(login|signin|signup|auth|sso|verify-phone)(?:\/|$)/.test(path)) {
                   return makeLoggedOut();
                 }
                 if (!hasChatComposer && !/^\/(settings|profile|account)\b/.test(path) && hasVisibleLoginInput()) {
@@ -749,6 +763,31 @@ class AccountWebActivity : AppCompatActivity() {
                   }
                   return '';
                 };
+                if ((host === 'cue.im' || host.endsWith('.cue.im') || host === 'manus.im' || host.endsWith('.manus.im')) && !window.__maamApiEmail && !window.__maamCueIdInflight) {
+                  window.__maamCueIdInflight = true;
+                  const fetchFn = window.__maamOrigFetch || window.fetch;
+                  const mTok = (document.cookie || '').match(/(?:^|;\s*)(?:cue_session_id|session_id)=([^;]+)/);
+                  const tok = mTok ? decodeURIComponent(mTok[1]).trim() : '';
+                  Promise.resolve(tok ? fetchFn.call(window, 'https://api.manus.im/user.v1.UserService/UserInfo', {
+                    method: 'POST',
+                    credentials: 'include',
+                    cache: 'no-store',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      'Connect-Protocol-Version': '1',
+                      'x-product-name': 'manus-agents',
+                      'x-client-type': 'web',
+                      authorization: 'Bearer ' + tok
+                    },
+                    body: '{}'
+                  }) : null).then(r => (r && r.ok ? r.json() : null)).then(j => {
+                    if (j && typeof j.email === 'string' && j.email.includes('@')) {
+                      window.__maamApiEmail = j.email.trim().toLowerCase();
+                    }
+                  }).catch(() => {}).finally(() => {
+                    window.__maamCueIdInflight = false;
+                  });
+                }
                 if ((host === 'muse.ai' || host.endsWith('.muse.ai')) && !window.__maamQuotaInflight && (!window.__maamQuotaFetchedAt || Date.now() - window.__maamQuotaFetchedAt > 90000)) {
                   const tpGlobal = globalThis.TURBOPACK;
                   if (tpGlobal && !Array.isArray(tpGlobal) && typeof tpGlobal.push === 'function') {
@@ -992,6 +1031,7 @@ class AccountWebActivity : AppCompatActivity() {
         val spec = currentSpec
         cancelDownloadBannerTimer()
         releaseSessionViews()
+        clearAndroidProxyOverride()
         downloadExecutor.shutdownNow()
         AccountSessionCoordinator.detachActivity(this)
         if (!closingFromManager && isFinishing && spec != null) {
@@ -1296,12 +1336,14 @@ class AccountWebActivity : AppCompatActivity() {
         }
 
         val cached = RecentAccountPages.take(this, spec)
-        val wv = cached ?: WebView(MutableContextWrapper(applicationContext))
+        var wv: WebView? = cached
         try {
-            if (cached == null) WebViewCompat.setProfile(wv, spec.uuid)
-            val actualProfile = WebViewCompat.getProfile(wv).name
+            val created = wv ?: WebView(MutableContextWrapper(applicationContext))
+            wv = created
+            if (cached == null) WebViewCompat.setProfile(created, spec.uuid)
+            val actualProfile = WebViewCompat.getProfile(created).name
             if (actualProfile != spec.uuid) {
-                wv.destroy()
+                created.destroy()
                 AccountSessionCoordinator.emitSessionFailed(
                     spec.switchSeq,
                     spec.viewInstanceId,
@@ -1311,187 +1353,243 @@ class AccountWebActivity : AppCompatActivity() {
                 finish()
                 return
             }
+
+            (created.context as MutableContextWrapper).baseContext = this
+            created.visibility = View.INVISIBLE
+            created.isFocusable = false
+            created.isFocusableInTouchMode = false
+            created.setOnTouchListener { _, _ -> !mainInputEnabled }
+
+            configureAccountWebView(
+                wv = created,
+                spec = spec,
+                supportMultipleWindows = true,
+                applyInitialSettings = cached == null,
+                isPopup = false,
+            )
+
+            var mainLoadFailed = false
+            created.webViewClient = object : WebViewClient() {
+                override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+                    if (view !== mainWebView || currentSpec !== spec) return
+                    mainLoadFailed = false
+                    committedAuthority = null
+                    spec.timezoneInitScript?.takeIf { it.isNotBlank() }?.let { tzScript ->
+                        view.evaluateJavascript(tzScript, null)
+                    }
+                }
+
+                override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                    if (view === mainWebView && currentSpec === spec && request.isForMainFrame) {
+                        mainLoadFailed = true
+                        committedAuthority = null
+                    }
+                }
+
+                override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
+                    if (view === mainWebView && currentSpec === spec && request.isForMainFrame) {
+                        mainLoadFailed = true
+                        committedAuthority = null
+                    }
+                }
+
+                override fun shouldOverrideUrlLoading(
+                    view: WebView,
+                    request: WebResourceRequest,
+                ): Boolean {
+                    val scheme = request.url?.scheme?.lowercase() ?: ""
+                    if (scheme !in setOf("http", "https", "about", "blob", "data")) {
+                        return true
+                    }
+                    if (!request.isForMainFrame) {
+                        return false
+                    }
+                    if (!ownsMainView(view, spec)) return true
+                    val isRedirect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) request.isRedirect else false
+                    return decideMainFrameOverride(view, spec, request.url, isRedirect, isPopup = false)
+                }
+
+                override fun onPageCommitVisible(view: WebView, url: String) {
+                    if (!ownsMainView(view, spec)) return
+                    val boundName = try {
+                        WebViewCompat.getProfile(view).name
+                    } catch (ignored: Throwable) {
+                        ""
+                    }
+                    val uri = Uri.parse(url)
+                    if (boundName != spec.uuid ||
+                        !AccountSessionCoordinator.hostMatchesAllowed(uri, spec.allowedHosts)
+                    ) {
+                        AccountSessionCoordinator.emitSessionFailed(
+                            spec.switchSeq,
+                            spec.viewInstanceId,
+                            "顶层页面来源或资料归属核验未通过，已回退管理页",
+                        )
+                        closeAndFinishFromManager()
+                        return
+                    }
+
+                    committedAuthority = if (mainLoadFailed) null else uri.encodedAuthority
+                    AccountSessionCoordinator.emitPageCommitVisible(spec, url)
+                }
+
+                override fun onPageFinished(view: WebView, url: String?) {
+                    if (!ownsMainView(view, spec)) return
+                    val runnable = identityProbeRunnable
+                    if (runnable != null && mainInputEnabled &&
+                        lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                        !probeAwaitingConfirm
+                    ) {
+                        uiHandler.removeCallbacks(runnable)
+                        uiHandler.post(runnable)
+                    }
+                }
+
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    if (view === mainWebView && currentSpec === spec) {
+                        AccountSessionCoordinator.emitSessionFailed(spec.switchSeq, spec.viewInstanceId, "账号页面已被系统回收，请重新打开")
+                        closeAndFinishFromManager()
+                    }
+                    return true
+                }
+            }
+
+            created.webChromeClient = object : WebChromeClient() {
+                override fun onCreateWindow(
+                    view: WebView,
+                    isDialog: Boolean,
+                    isUserGesture: Boolean,
+                    resultMsg: Message?,
+                ): Boolean {
+                    if (!isUserGesture || resultMsg == null || popupWebView != null) {
+                        return false
+                    }
+                    if (!ownsMainView(view, spec)) return false
+                    return createBoundAuthPopup(spec, resultMsg)
+                }
+
+                override fun onPermissionRequest(request: PermissionRequest) {
+                    handleWebPermissionRequest(request)
+                }
+
+                override fun onShowFileChooser(
+                    webView: WebView,
+                    filePathCallback: ValueCallback<Array<Uri>>,
+                    fileChooserParams: FileChooserParams?,
+                ): Boolean {
+                    if (!ownsMainView(webView, spec)) {
+                        filePathCallback.onReceiveValue(null)
+                        return true
+                    }
+                    cancelPendingFileChooser()
+                    pendingFilePathCallback = filePathCallback
+                    val allowMultiple = fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE
+                    val primaryIntent = runCatching {
+                        fileChooserParams?.createIntent()?.apply {
+                            if (allowMultiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                        }
+                    }.getOrNull()
+                    if (primaryIntent != null && runCatching { fileChooserLauncher.launch(primaryIntent) }.isSuccess) {
+                        return true
+                    }
+                    val fallbackIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "*/*"
+                        if (allowMultiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    }
+                    if (runCatching { fileChooserLauncher.launch(fallbackIntent) }.isSuccess) {
+                        return true
+                    }
+                    cancelPendingFileChooser()
+                    return false
+                }
+            }
+
+            mainWebView = created
+            mainWebContainer.addView(
+                created,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                ),
+            )
+            val restoredUrl = cached?.url
+            applyAndroidProxyIfNeeded(spec.proxyUrl) {
+                if (isDestroyed || isFinishing || currentSpec !== spec) return@applyAndroidProxyIfNeeded
+                if (restoredUrl == null) {
+                    created.loadUrl(spec.entryUrl)
+                } else {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        created.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+                    }
+                    created.onResume()
+                    committedAuthority = Uri.parse(restoredUrl).encodedAuthority
+                    AccountSessionCoordinator.emitPageCommitVisible(spec, restoredUrl)
+                }
+            }
         } catch (t: Throwable) {
-            wv.destroy()
+            mainWebView = null
+            mainWebContainer.removeAllViews()
+            runCatching { wv?.destroy() }
             AccountSessionCoordinator.emitSessionFailed(
                 spec.switchSeq,
                 spec.viewInstanceId,
-                "绑定 Android WebView Profile 失败: ${t.message ?: "unknown"}",
+                "打开 Android WebView 会话失败: ${t.message ?: t.javaClass.simpleName}",
             )
             closingFromManager = true
             finish()
             return
         }
+    }
 
-        (wv.context as MutableContextWrapper).baseContext = this
-        wv.visibility = View.INVISIBLE
-        wv.isFocusable = false
-        wv.isFocusableInTouchMode = false
-        wv.setOnTouchListener { _, _ -> !mainInputEnabled }
-
-        configureAccountWebView(
-            wv = wv,
-            spec = spec,
-            supportMultipleWindows = true,
-            applyInitialSettings = cached == null,
-            isPopup = false,
-        )
-
-        var mainLoadFailed = false
-        wv.webViewClient = object : WebViewClient() {
-            override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
-                if (view !== mainWebView || currentSpec !== spec) return
-                mainLoadFailed = false
-                committedAuthority = null
-                spec.timezoneInitScript?.takeIf { it.isNotBlank() }?.let { tzScript ->
-                    view.evaluateJavascript(tzScript, null)
-                }
-            }
-
-            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                if (view === mainWebView && currentSpec === spec && request.isForMainFrame) {
-                    mainLoadFailed = true
-                    committedAuthority = null
-                }
-            }
-
-            override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
-                if (view === mainWebView && currentSpec === spec && request.isForMainFrame) {
-                    mainLoadFailed = true
-                    committedAuthority = null
-                }
-            }
-
-            override fun shouldOverrideUrlLoading(
-                view: WebView,
-                request: WebResourceRequest,
-            ): Boolean {
-                val scheme = request.url?.scheme?.lowercase() ?: ""
-                if (scheme !in setOf("http", "https", "about", "blob", "data")) {
-                    return true
-                }
-                if (!request.isForMainFrame) {
-                    return false
-                }
-                if (!ownsMainView(view, spec)) return true
-                val isRedirect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) request.isRedirect else false
-                return decideMainFrameOverride(view, spec, request.url, isRedirect, isPopup = false)
-            }
-
-            override fun onPageCommitVisible(view: WebView, url: String) {
-                if (!ownsMainView(view, spec)) return
-                val boundName = try {
-                    WebViewCompat.getProfile(view).name
-                } catch (ignored: Throwable) {
-                    ""
-                }
-                val uri = Uri.parse(url)
-                if (boundName != spec.uuid ||
-                    !AccountSessionCoordinator.hostMatchesAllowed(uri, spec.allowedHosts)
-                ) {
-                    AccountSessionCoordinator.emitSessionFailed(
-                        spec.switchSeq,
-                        spec.viewInstanceId,
-                        "顶层页面来源或资料归属核验未通过，已回退管理页",
-                    )
-                    closeAndFinishFromManager()
-                    return
-                }
-
-                committedAuthority = if (mainLoadFailed) null else uri.encodedAuthority
-                AccountSessionCoordinator.emitPageCommitVisible(spec, url)
-            }
-
-            override fun onPageFinished(view: WebView, url: String?) {
-                if (!ownsMainView(view, spec)) return
-                val runnable = identityProbeRunnable
-                if (runnable != null && mainInputEnabled &&
-                    lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
-                    !probeAwaitingConfirm
-                ) {
-                    uiHandler.removeCallbacks(runnable)
-                    uiHandler.post(runnable)
-                }
-            }
-
-            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-                if (view === mainWebView && currentSpec === spec) {
-                    AccountSessionCoordinator.emitSessionFailed(spec.switchSeq, spec.viewInstanceId, "账号页面已被系统回收，请重新打开")
-                    closeAndFinishFromManager()
-                }
-                return true
-            }
+    private fun isSupportedAndroidProxyRule(rule: String): Boolean {
+        if (rule.isEmpty() || rule.any { it.isWhitespace() } || rule.contains('@')) {
+            return false
         }
+        val lower = rule.lowercase()
+        return lower.startsWith("http://") ||
+            lower.startsWith("https://") ||
+            lower.startsWith("socks://") ||
+            lower.startsWith("socks4://") ||
+            lower.startsWith("socks5://")
+    }
 
-        wv.webChromeClient = object : WebChromeClient() {
-            override fun onCreateWindow(
-                view: WebView,
-                isDialog: Boolean,
-                isUserGesture: Boolean,
-                resultMsg: Message?,
-            ): Boolean {
-                if (!isUserGesture || resultMsg == null || popupWebView != null) {
-                    return false
-                }
-                if (!ownsMainView(view, spec)) return false
-                return createBoundAuthPopup(spec, resultMsg)
-            }
-
-            override fun onPermissionRequest(request: PermissionRequest) {
-                handleWebPermissionRequest(request)
-            }
-
-            override fun onShowFileChooser(
-                webView: WebView,
-                filePathCallback: ValueCallback<Array<Uri>>,
-                fileChooserParams: FileChooserParams?,
-            ): Boolean {
-                if (!ownsMainView(webView, spec)) {
-                    filePathCallback.onReceiveValue(null)
-                    return true
-                }
-                cancelPendingFileChooser()
-                pendingFilePathCallback = filePathCallback
-                val allowMultiple = fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE
-                val primaryIntent = runCatching {
-                    fileChooserParams?.createIntent()?.apply {
-                        if (allowMultiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                    }
-                }.getOrNull()
-                if (primaryIntent != null && runCatching { fileChooserLauncher.launch(primaryIntent) }.isSuccess) {
-                    return true
-                }
-                val fallbackIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "*/*"
-                    if (allowMultiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                }
-                if (runCatching { fileChooserLauncher.launch(fallbackIntent) }.isSuccess) {
-                    return true
-                }
-                cancelPendingFileChooser()
-                return false
-            }
+    private fun applyAndroidProxyIfNeeded(proxyUrl: String?, onReady: () -> Unit) {
+        val cleaned = proxyUrl?.trim()?.trimEnd('/').orEmpty()
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+            onReady()
+            return
         }
-
-        mainWebView = wv
-        mainWebContainer.addView(
-            wv,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-            ),
-        )
-        val restoredUrl = cached?.url
-        if (restoredUrl == null) {
-            wv.loadUrl(spec.entryUrl)
-        } else {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                wv.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+        val executor = java.util.concurrent.Executor { r -> uiHandler.post(r) }
+        try {
+            if (isSupportedAndroidProxyRule(cleaned)) {
+                val cfg = ProxyConfig.Builder()
+                    .addProxyRule(cleaned)
+                    .addBypassRule("tauri.localhost")
+                    .addBypassRule("*.localhost")
+                    .build()
+                proxyOverrideApplied = true
+                ProxyController.getInstance().setProxyOverride(cfg, executor) { onReady() }
+            } else if (proxyOverrideApplied) {
+                proxyOverrideApplied = false
+                ProxyController.getInstance().clearProxyOverride(executor) { onReady() }
+            } else {
+                onReady()
             }
-            wv.onResume()
-            committedAuthority = Uri.parse(restoredUrl).encodedAuthority
-            AccountSessionCoordinator.emitPageCommitVisible(spec, restoredUrl)
+        } catch (_: Throwable) {
+            proxyOverrideApplied = false
+            onReady()
+        }
+    }
+
+    private fun clearAndroidProxyOverride() {
+        if (!proxyOverrideApplied || !WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+            return
+        }
+        proxyOverrideApplied = false
+        try {
+            ProxyController.getInstance().clearProxyOverride({ it.run() }, {})
+        } catch (_: Throwable) {
         }
     }
 
@@ -1855,6 +1953,10 @@ class AccountWebActivity : AppCompatActivity() {
                             "https://*.muse.ai",
                             "https://app.hark.com",
                             "https://*.hark.com",
+                            "https://cue.im",
+                            "https://*.cue.im",
+                            "https://manus.im",
+                            "https://*.manus.im",
                         ),
                     )
                 }
