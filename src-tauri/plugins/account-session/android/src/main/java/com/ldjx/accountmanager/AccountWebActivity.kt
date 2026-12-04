@@ -77,6 +77,9 @@ import java.util.concurrent.atomic.AtomicLong
 class AccountWebActivity : AppCompatActivity() {
 
     private lateinit var headerTitleView: TextView
+    private lateinit var backBtn: Button
+    private lateinit var refreshBtn: Button
+    private lateinit var closePopupBtn: Button
     private lateinit var mainWebContainer: FrameLayout
     private lateinit var loadingView: ProgressBar
     private lateinit var popupOverlayRoot: LinearLayout
@@ -741,12 +744,43 @@ class AccountWebActivity : AppCompatActivity() {
                 if (/^\/(login|signin|signup|auth|sso|verify-phone)(?:\/|$)/.test(path)) {
                   return makeLoggedOut();
                 }
-                if (!hasChatComposer && !/^\/(settings|profile|account)\b/.test(path) && hasVisibleLoginInput()) {
-                  return makeLoggedOut();
-                }
                 const bodyText = (document.body && document.body.innerText) || '';
-                if (!hasChatComposer && /登录或创建账户|Log in or sign up|Sign in to|登录以继续|通过 Google 继续|Continue with Google|通过 Apple 继续|Continue with Apple/i.test(bodyText)) {
-                  return makeLoggedOut();
+                const isDomLoginSuspected =
+                  (!hasChatComposer && !/^\/(settings|profile|account)\b/.test(path) && hasVisibleLoginInput()) ||
+                  (!hasChatComposer && /登录或创建账户|Log in or sign up|Sign in to|登录以继续|通过 Google 继续|Continue with Google|通过 Apple 继续|Continue with Apple/i.test(bodyText));
+                if (isDomLoginSuspected) {
+                  if (host.endsWith('muse.ai')) {
+                    const mState = window.__maamMuseAuth || (window.__maamMuseAuth = { status: 'unknown', checkedAt: 0, inflight: false });
+                    const nowMuseTs = Date.now();
+                    if (!mState.inflight && (!mState.checkedAt || nowMuseTs - mState.checkedAt > 8000)) {
+                      mState.inflight = true;
+                      const fetchFn = window.__maamOrigFetch || window.fetch;
+                      fetchFn.call(window, '/api/auth/check', {
+                        method: 'POST',
+                        credentials: 'include',
+                        cache: 'no-store'
+                      }).then(r => {
+                        mState.checkedAt = Date.now();
+                        if (r && (r.status === 401 || r.status === 403)) {
+                          mState.status = 'invalid';
+                        } else if (r && r.ok) {
+                          mState.status = 'ok';
+                        }
+                      }).catch(() => {
+                        mState.checkedAt = Date.now();
+                      }).finally(() => {
+                        mState.inflight = false;
+                      });
+                    }
+                    if (mState.status === 'invalid') {
+                      return makeLoggedOut();
+                    }
+                    if (mState.status !== 'ok') {
+                      return makeLoading();
+                    }
+                  } else {
+                    return makeLoggedOut();
+                  }
                 }
                 if (document.readyState !== 'complete') {
                   return makeLoading();
@@ -1154,8 +1188,7 @@ class AccountWebActivity : AppCompatActivity() {
             )
         }
 
-        val backBtn = Button(this).apply {
-            text = "← 账号"
+        backBtn = Button(this).apply {
             textSize = 13f
             isAllCaps = false
             setOnClickListener {
@@ -1168,7 +1201,6 @@ class AccountWebActivity : AppCompatActivity() {
         }
 
         headerTitleView = TextView(this).apply {
-            text = "正在核验会话…"
             setTextColor(Color.parseColor("#191919"))
             textSize = 15f
             maxLines = 1
@@ -1181,8 +1213,7 @@ class AccountWebActivity : AppCompatActivity() {
             )
         }
 
-        val refreshBtn = Button(this).apply {
-            text = "刷新"
+        refreshBtn = Button(this).apply {
             textSize = 13f
             isAllCaps = false
             setOnClickListener {
@@ -1264,8 +1295,7 @@ class AccountWebActivity : AppCompatActivity() {
             )
         }
 
-        val closePopupBtn = Button(this).apply {
-            text = "关闭认证"
+        closePopupBtn = Button(this).apply {
             textSize = 12f
             isAllCaps = false
             setOnClickListener {
@@ -1321,7 +1351,6 @@ class AccountWebActivity : AppCompatActivity() {
         }
 
         downloadOpenBtn = Button(this).apply {
-            text = "打开"
             textSize = 12f
             isAllCaps = false
             visibility = View.GONE
@@ -1332,7 +1361,6 @@ class AccountWebActivity : AppCompatActivity() {
         }
 
         downloadDirBtn = Button(this).apply {
-            text = "下载目录"
             textSize = 12f
             isAllCaps = false
             visibility = View.GONE
@@ -1408,7 +1436,12 @@ class AccountWebActivity : AppCompatActivity() {
         currentSpec = spec
         activeSessionGeneration.incrementAndGet()
         mainInputEnabled = false
-        headerTitleView.text = "正在核验会话…"
+        backBtn.text = AccountSessionLanguage.text("← 账号", "← Accounts")
+        refreshBtn.text = AccountSessionLanguage.text("刷新", "Refresh")
+        closePopupBtn.text = AccountSessionLanguage.text("关闭认证", "Close")
+        downloadOpenBtn.text = AccountSessionLanguage.text("打开", "Open")
+        downloadDirBtn.text = AccountSessionLanguage.text("下载目录", "Downloads")
+        headerTitleView.text = AccountSessionLanguage.text("正在核验会话…", "Verifying session…")
         loadingView.visibility = View.VISIBLE
 
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
@@ -1796,7 +1829,7 @@ class AccountWebActivity : AppCompatActivity() {
                     return
                 }
                 val host = uri.host ?: ""
-                popupDomainLabel.text = "认证域名 · $host"
+                popupDomainLabel.text = AccountSessionLanguage.text("认证域名 · $host", "Sign-in domain · $host")
                 popupOverlayRoot.visibility = View.VISIBLE
                 view.visibility = View.VISIBLE
                 view.isFocusable = true
@@ -2272,7 +2305,10 @@ class AccountWebActivity : AppCompatActivity() {
                 )
             }
             else -> {
-                showDownloadStatus("暂不支持此下载链接协议", canOpen = false, showDir = false, isError = true, autoHide = true)
+                showDownloadStatus(
+                    AccountSessionLanguage.text("暂不支持此下载链接协议", "Unsupported download link protocol"),
+                    canOpen = false, showDir = false, isError = true, autoHide = true,
+                )
             }
         }
     }
@@ -2304,7 +2340,10 @@ class AccountWebActivity : AppCompatActivity() {
         profileCookieManager: android.webkit.CookieManager?,
     ) {
         val downloadProxy = resolveJavaNetProxy(spec.proxyUrl)
-        showDownloadStatus("正在下载：$initialName…", canOpen = false, showDir = false, isError = false, autoHide = false)
+        showDownloadStatus(
+            AccountSessionLanguage.text("正在下载：$initialName…", "Downloading $initialName…"),
+            canOpen = false, showDir = false, isError = false, autoHide = false,
+        )
         downloadExecutor.execute {
             var conn: HttpURLConnection? = null
             try {
@@ -2387,7 +2426,10 @@ class AccountWebActivity : AppCompatActivity() {
     ) {
         val commaIdx = dataUrl.indexOf(',')
         if (commaIdx <= 5) {
-            showDownloadStatus("无效的数据下载链接", canOpen = false, showDir = false, isError = true, autoHide = true)
+            showDownloadStatus(
+                AccountSessionLanguage.text("无效的数据下载链接", "Invalid data download link"),
+                canOpen = false, showDir = false, isError = true, autoHide = true,
+            )
             return
         }
         val meta = dataUrl.substring(5, commaIdx)
@@ -2395,7 +2437,10 @@ class AccountWebActivity : AppCompatActivity() {
         val isBase64 = meta.split(';').any { it.trim().equals("base64", ignoreCase = true) }
         val dataMime = meta.substringBefore(';').trim().ifEmpty { declaredMime ?: "application/octet-stream" }
         val fileName = sanitizeDownloadFilename(parseContentDispositionFilename(contentDisposition), dataMime)
-        showDownloadStatus("正在保存：$fileName…", canOpen = false, showDir = false, isError = false, autoHide = false)
+        showDownloadStatus(
+            AccountSessionLanguage.text("正在保存：$fileName…", "Saving $fileName…"),
+            canOpen = false, showDir = false, isError = false, autoHide = false,
+        )
         downloadExecutor.execute {
             try {
                 val bytes = if (isBase64) {
@@ -2430,7 +2475,10 @@ class AccountWebActivity : AppCompatActivity() {
                 fallbackMime = mimeType?.trim().orEmpty(),
             )
         }
-        showDownloadStatus("正在下载：$defaultName…", canOpen = false, showDir = false, isError = false, autoHide = false)
+        showDownloadStatus(
+            AccountSessionLanguage.text("正在下载：$defaultName…", "Downloading $defaultName…"),
+            canOpen = false, showDir = false, isError = false, autoHide = false,
+        )
         val quotedToken = JSONObject.quote(token)
         val quotedUrl = JSONObject.quote(blobUrl)
         val js = """
@@ -2512,7 +2560,10 @@ class AccountWebActivity : AppCompatActivity() {
                 }
                 uiHandler.post {
                     if (activeSessionGeneration.get() == meta.generation) {
-                        showDownloadStatus("正在下载：$resolvedName…", canOpen = false, showDir = false, isError = false, autoHide = false)
+                        showDownloadStatus(
+                            AccountSessionLanguage.text("正在下载：$resolvedName…", "Downloading $resolvedName…"),
+                            canOpen = false, showDir = false, isError = false, autoHide = false,
+                        )
                     }
                 }
             } catch (t: Throwable) {
@@ -2748,9 +2799,13 @@ class AccountWebActivity : AppCompatActivity() {
             lastDownloadedUri = saved.openUri
             lastDownloadedMime = saved.mimeType
             lastDownloadedFallbackDir = saved.fallbackDir
-            val prefix = if (saved.publicDownloads) "已保存到「下载」" else "已保存（应用下载目录）"
+            val prefix = if (saved.publicDownloads) {
+                AccountSessionLanguage.text("已保存到「下载」：", "Saved to Downloads: ")
+            } else {
+                AccountSessionLanguage.text("已保存（应用下载目录）：", "Saved to app downloads: ")
+            }
             showDownloadStatus(
-                text = "$prefix：${saved.filename}",
+                text = "$prefix${saved.filename}",
                 canOpen = saved.openUri != null,
                 showDir = saved.publicDownloads,
                 isError = false,
@@ -2764,7 +2819,7 @@ class AccountWebActivity : AppCompatActivity() {
             if (isFinishing || isDestroyed || sessionGen != activeSessionGeneration.get()) return@post
             lastDownloadedUri = null
             showDownloadStatus(
-                text = "下载失败：$reason",
+                text = AccountSessionLanguage.text("下载失败：$reason", "Download failed: $reason"),
                 canOpen = false,
                 showDir = false,
                 isError = true,
@@ -2820,7 +2875,10 @@ class AccountWebActivity : AppCompatActivity() {
             }
             if (runCatching { startActivity(generic) }.isFailure) {
                 showDownloadStatus(
-                    text = "暂无可直接打开此格式的应用，请点「下载目录」查看",
+                    text = AccountSessionLanguage.text(
+                        "暂无可直接打开此格式的应用，请点「下载目录」查看",
+                        "No app can open this file type. Find it in Downloads.",
+                    ),
                     canOpen = false,
                     showDir = true,
                     isError = false,
@@ -2846,9 +2904,10 @@ class AccountWebActivity : AppCompatActivity() {
             startActivity(docIntent)
         }.isSuccess
         if (!openedDoc) {
-            val hint = lastDownloadedFallbackDir?.absolutePath ?: "系统「文件管理 -> 下载」"
+            val hint = lastDownloadedFallbackDir?.absolutePath
+                ?: AccountSessionLanguage.text("系统「文件管理 -> 下载」", "Files → Downloads")
             showDownloadStatus(
-                text = "请前往 $hint 查看已下载文件",
+                text = AccountSessionLanguage.text("请前往 $hint 查看已下载文件", "Find downloaded files in $hint"),
                 canOpen = lastDownloadedUri != null,
                 showDir = false,
                 isError = false,
