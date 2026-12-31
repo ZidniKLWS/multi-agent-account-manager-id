@@ -1,6 +1,6 @@
 [package]
 name = "multi-agent-account-manager"
-version = "0.10.0"
+version = "0.10.1"
 edition = "2021"
 rust-version = "1.85"
 homepage = "https://diehao.ldjx7.qzz.io"
@@ -46,10 +46,10 @@ reqwest = { version = "0.13", default-features = false, features = ["rustls-no-p
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
 webpki-roots = "1"
-rquickjs = { version = "0.15.0", default-features = false, features = ["std"], optional = true }
 zeroize = { version = "1", optional = true }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+rquickjs = { version = "0.15.0", default-features = false, features = ["std"], optional = true }
 tauri = { version = "=2.12.6", features = ["unstable", "tray-icon", "image-png"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-global-shortcut = "2.3.2"
@@ -63,6 +63,7 @@ tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots", "
 arboard = { version = "3.6.1", default-features = false, features = ["image-data"] }
 
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+rquickjs = { version = "0.15.0", default-features = false, features = ["std", "bindgen"], optional = true }
 tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
 
 [target.'cfg(target_os = "android")'.dependencies]

@@ -1051,7 +1051,7 @@ export interface SponsorsPayload {
   bannerDismissible?: boolean;
   sidebarLayout?: "carousel" | "dual" | string;
   carouselIntervalSec?: number;
-  carouselOrder?: "weight" | "manual" | string;
+  carouselOrder?: "weight" | "manual" | "pinned_random" | "random" | string;
   entryText: string;
   entryBadge: string;
   title: string;

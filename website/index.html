@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="叠号是开源的跨平台 AI 多账号隔离、多智能体群聊编排与本地/远程桌面操控工作台，支持 macOS、Windows、Android、iOS。"
+      content="叠号是开源的跨平台 AI 多账号隔离、多智能体群聊编排与本地/远程桌面操控工作台，支持 macOS、Windows、Linux、Android、iOS。"
     />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="叠号 · AI 多账号与智能体协作工作台" />
@@ -42,7 +42,7 @@
           <a class="brand" href="./" aria-label="叠号首页">
             <img src="./assets/app-logo.svg" width="32" height="32" alt="" />
             <span class="brand-name" data-i18n="brand">叠号</span>
-            <span class="version-pill mono" id="release-version">v0.9.7</span>
+            <span class="version-pill mono" id="release-version">v0.10.1</span>
           </a>
 
           <nav class="site-nav" aria-label="主导航">
@@ -113,7 +113,7 @@
           <div class="hero-copy reveal">
             <div class="eyebrow-pill glass-chip">
               <span class="pulse-dot" aria-hidden="true"></span>
-              <span data-i18n="hero_badge">Tauri 2 四端原生 · Apache-2.0 开源</span>
+              <span data-i18n="hero_badge">Tauri 2 五端原生 · Apache-2.0 开源</span>
             </div>
 
             <h1 id="hero-title">
@@ -148,8 +148,8 @@
 
             <ul class="hero-metrics" aria-label="核心指标">
               <li class="glass-chip">
-                <strong>4 端原生</strong>
-                <span data-i18n="metric_platforms">macOS · Win · 移动端</span>
+                <strong data-i18n="metric_platforms_num">5 端原生</strong>
+                <span data-i18n="metric_platforms">桌面三端 · 移动端</span>
               </li>
               <li class="glass-chip">
                 <strong>10 项工具</strong>
@@ -231,9 +231,10 @@
               <li><img src="./assets/cue.png" width="20" height="20" alt="" /><span>Cue · Manus</span></li>
               <li><img src="./assets/xiaodou.png" width="20" height="20" alt="" /><span>小豆 · 豆包</span></li>
               <li><img src="./assets/dot.png" width="20" height="20" alt="" /><span>ChatGPT · Dot</span></li>
+              <li class="pill-text"><span class="dot-tag"></span><span>Gemini（插件）</span></li>
               <li class="pill-text"><span class="dot-tag"></span><span>Instinct</span></li>
               <li class="pill-text"><span class="dot-tag"></span><span>Grok Bot</span></li>
-              <li class="pill-text"><span class="dot-tag accent"></span><span data-i18n="service_ext">内置大脑 / API / CLI / 自定义站点</span></li>
+              <li class="pill-text"><span class="dot-tag accent"></span><span data-i18n="service_ext">插件市场 / 创作工作台 / 本地 API 网关</span></li>
             </ul>
           </div>
         </div>
@@ -287,7 +288,7 @@
       <section class="section capabilities-section" id="capabilities" aria-labelledby="cap-title">
         <div class="wrap">
           <div class="section-head reveal">
-            <p class="kicker" data-i18n="cap_kicker">v0.9.7 核心能力矩阵</p>
+            <p class="kicker" id="cap-kicker" data-i18n="cap_kicker">v0.10.1 核心能力矩阵</p>
             <h2 id="cap-title" data-i18n="cap_title">不止是多开切号，更是一套智能体底座</h2>
           </div>
 
@@ -344,15 +345,15 @@
                 <span class="card-badge" data-i18n="b4_badge">生态扩展 & 零知识同步</span>
                 <span class="mono card-meta">WebSocket · WebDAV · IM</span>
               </div>
-              <h3 data-i18n="b4_title">伴侣扩展、外部通道与实时同步</h3>
+              <h3 data-i18n="b4_title">插件市场、创作工作台与实时同步</h3>
               <p data-i18n="b4_desc">
-                内置 Chrome / Edge 侧栏伴侣扩展（自动热更新与网页自动化）；支持微信 iLink 扫码与 QQ 机器人随时远程对话；提供局域网扫码、Docker / Cloudflare Workers 一键自建实时同步、WebDAV 与 AI 可读写 Markdown 全局笔记本。
+                新增官方签名插件市场（实验性 Gemini 指纹浏览器/协议双模式）、无限画布创作工作台与多屏协同、本地 OpenAI 兼容 API 网关（支持多图参考与首尾帧）；保留 Chrome/Edge 伴侣扩展、微信 iLink / QQ 机器人、R2 预签名 304 增量实时同步与强拉账号登录态。
               </p>
               <div class="chip-cloud">
-                <span class="mini-glass" data-i18n="b4_c1">Chrome / Edge 扩展</span>
-                <span class="mini-glass" data-i18n="b4_c2">微信 iLink / QQ 机器人</span>
-                <span class="mini-glass" data-i18n="b4_c3">Docker / CF Workers 同步</span>
-                <span class="mini-glass" data-i18n="b4_c4">AI 全局笔记本</span>
+                <span class="mini-glass" data-i18n="b4_c1">插件市场 &amp; Gemini</span>
+                <span class="mini-glass" data-i18n="b4_c2">创作工作台 &amp; 多屏</span>
+                <span class="mini-glass" data-i18n="b4_c3">OpenAI 兼容网关</span>
+                <span class="mini-glass" data-i18n="b4_c4">多端强拉同步</span>
               </div>
             </article>
           </div>
@@ -364,7 +365,7 @@
           <div class="guide-hub-head reveal">
             <div class="section-head" style="margin-bottom: 0">
               <p class="kicker" data-i18n="guide_kicker">功能介绍与图文使用教程</p>
-              <h2 id="guide-title" data-i18n="guide_title">3 分钟上手 + 6 章白话图文教程</h2>
+              <h2 id="guide-title" data-i18n="guide_title">3 分钟上手 + 7 章白话图文教程</h2>
             </div>
             <a class="btn btn-primary" href="./guide.html" data-i18n="guide_open_page">打开完整图文教程 →</a>
           </div>
@@ -423,6 +424,15 @@
               <h3 data-i18n="gt_ecosystem">伴侣扩展 · 通道 · 笔记</h3>
               <p data-i18n="hub_c6_desc">Chrome / Edge 伴侣扩展配对与热更新、微信 iLink / QQ 机器人、AI 全局笔记本。</p>
             </a>
+
+            <a class="guide-hub-card is-wide glass-panel" href="./guide.html#workspace">
+              <div class="hub-card-top">
+                <span class="step-num mono">07</span>
+                <span class="hub-arrow" aria-hidden="true">↗</span>
+              </div>
+              <h3 data-i18n="gt_workspace">插件市场 · 创作工作台 · API 网关</h3>
+              <p data-i18n="hub_c7_desc">官方签名插件市场与实验性 Gemini 插件（指纹浏览器/协议双模式、动态模型、Agent 独立会话），无限画布工作流、多屏协同与本地 OpenAI 兼容反代网关（多图参考/首尾帧）。</p>
+            </a>
           </div>
         </div>
       </section>
@@ -472,6 +482,25 @@
                 <p class="download-sub" data-i18n="dl_sub">覆盖升级完整保留已有账号与登录态，自动匹配当前设备推荐包。</p>
               </div>
               <div class="download-links">
+                <span class="dl-release-badge mono" id="dl-release-badge">v0.10.1</span>
+                <a
+                  class="btn btn-glass"
+                  id="dl-community-link"
+                  href="https://github.com/ldjx7/multi-agent-account-manager/releases/tag/v0.10.1-community"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  社区版 v0.10.1
+                </a>
+                <a
+                  class="btn btn-glass"
+                  id="dl-sha256-link"
+                  href="https://github.com/ldjx7/multi-agent-account-manager/releases/latest/download/SHA256SUMS.txt"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  SHA256SUMS.txt
+                </a>
                 <a
                   class="btn btn-glass"
                   href="https://github.com/ldjx7/multi-agent-account-manager/releases"
@@ -491,14 +520,18 @@
                   <span class="dl-rec-badge" data-i18n="dl_rec">推荐</span>
                 </div>
                 <h3>macOS</h3>
-                <p data-i18n="dl_macos_req">macOS 14+ · Apple Silicon & Intel 通用包</p>
-                <a
-                  class="btn btn-primary dl-btn"
-                  href="https://github.com/ldjx7/multi-agent-account-manager/releases/latest/download/account-manager-macos-universal.dmg"
-                  data-i18n="dl_macos_btn"
-                >
-                  下载 DMG
-                </a>
+                <p data-i18n="dl_macos_req">macOS 14+ · Apple Silicon &amp; Intel 通用包</p>
+                <div class="dl-meta mono" data-asset-meta="account-manager-macos-universal.dmg">v0.10.1 · 104 MB</div>
+                <div class="dl-actions">
+                  <a
+                    class="btn btn-primary dl-btn"
+                    data-asset="account-manager-macos-universal.dmg"
+                    href="https://github.com/ldjx7/multi-agent-account-manager/releases/latest/download/account-manager-macos-universal.dmg"
+                    data-i18n="dl_macos_btn"
+                  >
+                    下载 DMG
+                  </a>
+                </div>
               </li>
 
               <li class="dl-card glass-subcard" data-os="windows">
@@ -508,13 +541,45 @@
                 </div>
                 <h3>Windows</h3>
                 <p data-i18n="dl_win_req">Windows 10 / 11 · x64 安装程序</p>
-                <a
-                  class="btn btn-primary dl-btn"
-                  href="https://github.com/ldjx7/multi-agent-account-manager/releases/latest/download/account-manager-windows-x64-setup.exe"
-                  data-i18n="dl_win_btn"
-                >
-                  下载安装包
-                </a>
+                <div class="dl-meta mono" data-asset-meta="account-manager-windows-x64-setup.exe">v0.10.1 · 35 MB</div>
+                <div class="dl-actions">
+                  <a
+                    class="btn btn-primary dl-btn"
+                    data-asset="account-manager-windows-x64-setup.exe"
+                    href="https://github.com/ldjx7/multi-agent-account-manager/releases/latest/download/account-manager-windows-x64-setup.exe"
+                    data-i18n="dl_win_btn"
+                  >
+                    下载安装包
+                  </a>
+                </div>
+              </li>
+
+              <li class="dl-card glass-subcard" data-os="linux">
+                <div class="dl-card-top">
+                  <span class="dl-ext mono">DEB / AppImage</span>
+                  <span class="dl-rec-badge" data-i18n="dl_rec">推荐</span>
+                </div>
+                <h3>Linux</h3>
+                <p data-i18n="dl_linux_req">Ubuntu / Debian x64 · 通用 AppImage</p>
+                <div class="dl-meta mono" data-asset-meta="account-manager-linux-x64.deb">v0.10.1 · 55 MB</div>
+                <div class="dl-actions">
+                  <a
+                    class="btn btn-primary dl-btn"
+                    data-asset="account-manager-linux-x64.deb"
+                    href="https://github.com/ldjx7/multi-agent-account-manager/releases/latest/download/account-manager-linux-x64.deb"
+                    data-i18n="dl_linux_btn"
+                  >
+                    下载 DEB
+                  </a>
+                  <a
+                    class="btn btn-glass dl-btn-sub"
+                    data-asset="account-manager-linux-x64.AppImage"
+                    href="https://github.com/ldjx7/multi-agent-account-manager/releases/latest/download/account-manager-linux-x64.AppImage"
+                    data-i18n="dl_linux_appimage_btn"
+                  >
+                    下载 AppImage
+                  </a>
+                </div>
               </li>
 
               <li class="dl-card glass-subcard" data-os="android">
@@ -524,13 +589,17 @@
                 </div>
                 <h3>Android</h3>
                 <p data-i18n="dl_android_req">Android 7.0+ · 通用 ABI（内置 sing-box）</p>
-                <a
-                  class="btn btn-primary dl-btn"
-                  href="https://github.com/ldjx7/multi-agent-account-manager/releases/latest/download/account-manager-android-universal-release.apk"
-                  data-i18n="dl_android_btn"
-                >
-                  下载 APK
-                </a>
+                <div class="dl-meta mono" data-asset-meta="account-manager-android-universal-release.apk">v0.10.1 · 51 MB</div>
+                <div class="dl-actions">
+                  <a
+                    class="btn btn-primary dl-btn"
+                    data-asset="account-manager-android-universal-release.apk"
+                    href="https://github.com/ldjx7/multi-agent-account-manager/releases/latest/download/account-manager-android-universal-release.apk"
+                    data-i18n="dl_android_btn"
+                  >
+                    下载 APK
+                  </a>
+                </div>
               </li>
 
               <li class="dl-card glass-subcard" data-os="ios">
@@ -540,13 +609,17 @@
                 </div>
                 <h3>iOS</h3>
                 <p data-i18n="dl_ios_req">iOS 17+ · 未签名 IPA（需自签，内置 sing-box）</p>
-                <a
-                  class="btn btn-primary dl-btn"
-                  href="https://github.com/ldjx7/multi-agent-account-manager/releases/latest/download/account-manager-ios-unsigned.ipa"
-                  data-i18n="dl_ios_btn"
-                >
-                  下载 IPA
-                </a>
+                <div class="dl-meta mono" data-asset-meta="account-manager-ios-unsigned.ipa">v0.10.1 · 25 MB</div>
+                <div class="dl-actions">
+                  <a
+                    class="btn btn-primary dl-btn"
+                    data-asset="account-manager-ios-unsigned.ipa"
+                    href="https://github.com/ldjx7/multi-agent-account-manager/releases/latest/download/account-manager-ios-unsigned.ipa"
+                    data-i18n="dl_ios_btn"
+                  >
+                    下载 IPA
+                  </a>
+                </div>
               </li>
             </ul>
 
@@ -561,6 +634,7 @@
               <div class="ext-actions">
                 <a
                   class="btn btn-glass"
+                  data-asset="account-manager-browser-extension.zip"
                   href="https://github.com/ldjx7/multi-agent-account-manager/releases/latest/download/account-manager-browser-extension.zip"
                   data-i18n="dl_ext_btn"
                 >
@@ -591,9 +665,9 @@
               </details>
 
               <details class="tip-item glass-subcard">
-                <summary data-i18n="tip_win_q">Windows SmartScreen 拦截或 iOS 自签说明</summary>
+                <summary data-i18n="tip_win_q">Windows / Linux / iOS 安装说明</summary>
                 <div class="tip-body">
-                  <p data-i18n="tip_win_a">Windows 首次安装弹出 SmartScreen 时点击「更多信息 → 仍要运行」（需 WebView2 运行时，Win11 自带）；iOS 可用 Sideloadly / SideStore / AltStore 自签并在「设置 → 通用 → VPN 与设备管理」信任证书。</p>
+                  <p data-i18n="tip_win_a">Windows 弹出 SmartScreen 时点击「更多信息 → 仍要运行」（需 WebView2，Win11 自带）；Linux 可用 sudo apt install ./account-manager-linux-x64.deb 或 chmod +x *.AppImage 运行；iOS 可用 Sideloadly / SideStore / AltStore 自签并信任证书。</p>
                 </div>
               </details>
             </div>

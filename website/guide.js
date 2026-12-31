@@ -77,6 +77,7 @@ npx -y @playwright/mcp@latest`;
         { label: "电脑账号同步到手机", href: "#sync", jump: "第 4 章 →" },
         { label: "让 AI 帮忙点鼠标 / 接 MCP", href: "#brain", jump: "第 5 章 →" },
         { label: "Chrome 侧栏 / 微信 QQ 远程聊", href: "#ecosystem", jump: "第 6 章 →" },
+        { label: "插件市场 / Gemini / 无限画布工作台", href: "#workspace", jump: "第 7 章 →" },
       ],
     },
     en: {
@@ -107,6 +108,7 @@ npx -y @playwright/mcp@latest`;
         { label: "Sync desktop accounts to phone", href: "#sync", jump: "Ch 4 →" },
         { label: "Let AI control your computer", href: "#brain", jump: "Ch 5 →" },
         { label: "Browser sidebar / WeChat & QQ", href: "#ecosystem", jump: "Ch 6 →" },
+        { label: "Plugins / Gemini / Creative Studio", href: "#workspace", jump: "Ch 7 →" },
       ],
     },
   };
@@ -126,17 +128,19 @@ npx -y @playwright/mcp@latest`;
           {
             id: "accounts-overview",
             num: "1.1",
-            title: "装好并打开（Mac / Windows / Android）",
-            subtitle: "解决首次打开的常见安全拦截提示",
+            title: "装好并打开（Mac / Windows / Linux / Android）",
+            subtitle: "解决首次打开的常见安全拦截提示，顺便区分官方版与社区版",
             when: "刚下载好安装包，第一次打开时看这里。",
             steps: [
               ["macOS：", "打开 .dmg 后务必把「叠号.app」拖到「应用程序」里再启动（别在镜像里直接运行）。若提示“已损坏”或“无法验证开发者”，复制下面命令到终端回车即可；也可先点取消，再去「系统设置 → 隐私与安全性」底部点「仍要打开」。"],
               ["Windows：", "双击 .exe 若弹出“Windows 已保护你的电脑”，点「更多信息 → 仍要运行」。Win10 精简版打开白屏时，装一下微软的 Edge WebView2 运行时即可。"],
-              ["Android：", "按提示允许“安装未知来源应用”后安装；如果提示不支持多账号隔离，去应用商店更新一下系统 WebView 或 Chrome。"],
+              ["Linux：", "Ubuntu / Debian 可运行 sudo apt install ./account-manager-linux-x64.deb；其他发行版给 AppImage 执行 chmod +x 后直接运行。"],
+              ["Android / iOS：", "Android 按提示允许“安装未知来源应用”后安装（若提示不支持隔离，更新系统 WebView 或 Chrome）；iOS 需使用 Sideloadly / SideStore / AltStore 自签 IPA。"],
+              ["官方版 vs 社区版：", "GitHub Release 同时提供官方版（含插件市场、创作工作台、多屏协同等扩展）与纯开源社区版（-community 标签），两者可独立更新校验。"],
             ],
             code: {
-              label: "macOS 提示“已损坏”时运行这条（Windows 哈希校验命令也附在下方）",
-              text: `${MAC_XATTR_CMD}\n\n# Windows 如需核对安装包 SHA-256（PowerShell）\n${WIN_HASH_CMD}`,
+              label: "macOS 提示“已损坏”/ Linux 安装 / Windows SHA-256 校验命令",
+              text: `${MAC_XATTR_CMD}\n\n# Linux (Ubuntu / Debian)\nsudo apt install ./account-manager-linux-x64.deb\n# 或 AppImage\nchmod +x account-manager-linux-x64.AppImage && ./account-manager-linux-x64.AppImage\n\n# Windows 如需核对安装包 SHA-256（PowerShell）\n${WIN_HASH_CMD}`,
             },
             images: [
               { src: "./assets/desktop-v05-overview.png", caption: "主界面长这样：最左选平台，中间看号和额度，右边聊天" },
@@ -155,6 +159,8 @@ npx -y @playwright/mcp@latest`;
               ["小豆（豆包）：", "点「+ 新增」可选手机号验证码、抖音/豆包/小豆 App 扫码，或者直接粘 Cookie，不用加载完整网页。"],
               ["加其他 AI 网站：", "点左侧底部「+ 添加自定义站点」，内置 ChatGPT、Claude、Gemini、DeepSeek、Kimi、Grok 预设，一键加进隔离窗口。"],
               ["轻量聊天 ↔ 网页窗口：", "协议型平台默认用轻量直连界面（省内存、回复快）；需要改官方网页设置或重新验证时，随时切回网页窗口。"],
+              ["Muse 实时视频额度自动切号：", "支持查看 Muse 实时视频额度，额度耗尽时可自动切换到同组还有剩余额度的账号。"],
+              ["移动端桌面版视图：", "iOS / Android 云浏览器顶栏支持一键切换桌面版（1280px）视图并自动记忆，避免部分网页在手机宽度下排版挤压。"],
             ],
             callout: "提示：左侧底部还有平台排序按钮，可以把常用平台拖到最前面。部分平台若遇到限流，群聊按渠道自动选号时会优先切到额度更多的号。",
           },
@@ -181,14 +187,14 @@ npx -y @playwright/mcp@latest`;
           {
             id: "accounts-settings",
             num: "1.4",
-            title: "6 个设置页面各管什么（v0.9.7 速查）",
+            title: "6 个设置页面各管什么（v0.10.1 速查）",
             subtitle: "不用翻来翻去，记住你要改的东西在哪个标签页就行",
             when: "想换深色/毛玻璃、调字号、改下载目录、改提示音，或者省内存时看这里。",
             rows: [
-              ["常规", "换中英文、调字号和缩放、改文件下载目录、关闭窗口最小化到托盘；也在这选翻译引擎（含免配置的「免费翻译」）。"],
-              ["外观（新）", "v0.8+ Liquid Glass 毛玻璃效果、浅色/深色主题、性能模式、横幅显示开关（本页改完立即生效，不用点保存）。"],
+              ["常规", "全界面中英文切换、调字号和缩放、改文件下载目录、关闭窗口最小化到托盘；也在这选翻译引擎（含免配置的「免费翻译」）。"],
+              ["外观", "Liquid Glass 毛玻璃效果、浅色/深色主题、性能模式、横幅显示开关（本页改完立即生效，不用点保存）。"],
               ["智能与保活", "自动审批安全操作、协议直连加速、是否允许 AI 读写笔记本；多号卡顿可调「后台保活窗口上限」或一键切轻量模式。"],
-              ["消息提醒", "4 套内置或自定义提示音、系统弹窗、后台额度检测间隔（设 0 只手动刷新）、全局呼出快捷键。"],
+              ["消息提醒", "4 套内置或自定义提示音、系统弹窗、后台额度检测间隔（设 0 只手动刷新）、全局呼出快捷键（以及 Cmd/Ctrl+K 命令面板）。"],
               ["扩展与通道", "仅桌面端。管理 Chrome / Edge 侧栏扩展、微信 iLink 扫码、QQ 机器人。"],
               ["网络与诊断", "进代理池管理；调试报错时可开抓包并导出（导出时会自动脱敏 Cookie 和密钥）。"],
             ],
@@ -211,17 +217,19 @@ npx -y @playwright/mcp@latest`;
           {
             id: "accounts-overview",
             num: "1.1",
-            title: "Install & First Launch (Mac / Windows / Android)",
-            subtitle: "Clear the usual unsigned-app warnings in seconds",
+            title: "Install & First Launch (Mac / Windows / Linux / Mobile)",
+            subtitle: "Clear unsigned-app warnings and understand Official vs Community builds",
             when: "Read this the first time you open the installer.",
             steps: [
               ["macOS:", "Drag the app into Applications first (never run inside the DMG). If blocked as damaged, run the command below once — or open System Settings → Privacy & Security → Open Anyway."],
               ["Windows:", "If SmartScreen appears, click More info → Run anyway. On stripped Win10 systems showing a blank screen, install Microsoft Edge WebView2 Runtime."],
-              ["Android:", "Allow installing unknown apps. If multi-profile isolation isn't supported, update Android System WebView or Chrome."],
+              ["Linux:", "On Ubuntu / Debian run sudo apt install ./account-manager-linux-x64.deb, or chmod +x and run the AppImage."],
+              ["Android / iOS:", "On Android allow unknown apps (update System WebView or Chrome if multi-profile isn't supported). On iOS sideload the unsigned IPA via Sideloadly / SideStore / AltStore."],
+              ["Official vs Community:", "Releases publish both Official builds (with Plugin Market, Creative Studio & Multi-Screen Workspace) and pure open-source Community builds (-community tag)."],
             ],
             code: {
-              label: "macOS Gatekeeper fix + Windows SHA-256 verify command",
-              text: `${MAC_XATTR_CMD}\n\n# Optional Windows SHA-256 check (PowerShell)\n${WIN_HASH_CMD}`,
+              label: "macOS Gatekeeper fix / Linux install / Windows SHA-256 verify",
+              text: `${MAC_XATTR_CMD}\n\n# Linux (Ubuntu / Debian)\nsudo apt install ./account-manager-linux-x64.deb\nchmod +x account-manager-linux-x64.AppImage && ./account-manager-linux-x64.AppImage\n\n# Optional Windows SHA-256 check (PowerShell)\n${WIN_HASH_CMD}`,
             },
             images: [
               { src: "./assets/desktop-v05-overview.png", caption: "Main workspace: platforms on the left, accounts & quotas in the middle, chat on the right" },
@@ -240,6 +248,8 @@ npx -y @playwright/mcp@latest`;
               ["Xiaodou:", "Connect via SMS code, app QR scan, or pasted Cookie — no heavy web view needed."],
               ["Custom sites:", "Click + Add Custom Site at the bottom left for presets like ChatGPT, Claude, Gemini, DeepSeek, Kimi, or Grok."],
               ["Lightweight ↔ WebView:", "Protocol services default to lightweight chat; switch back to full WebView anytime."],
+              ["Muse video quota failover:", "Tracks live Muse video quota and automatically switches to the next healthy account when depleted."],
+              ["Mobile desktop mode:", "Toggle Desktop (1280px) view in the iOS/Android cloud browser header to avoid cramped layouts."],
             ],
             callout: "Tip: Reorder providers on the left rail whenever you like. Group auto-selection favors accounts with higher remaining quota.",
           },
@@ -266,14 +276,14 @@ npx -y @playwright/mcp@latest`;
           {
             id: "accounts-settings",
             num: "1.4",
-            title: "Quick Map of the 6 Settings Tabs (v0.9.7)",
+            title: "Quick Map of the 6 Settings Tabs (v0.10.1)",
             subtitle: "Know exactly which tab to open",
             when: "Customizing appearance, zoom, download folder, alerts, or memory limits.",
             rows: [
-              ["General", "Language, font/UI zoom, download folder, tray minimize, and translation engine (free built-in option included)."],
-              ["Appearance (New)", "v0.8+ Liquid Glass styling, light/dark theme, perf mode, and banner toggle (applies instantly)."],
+              ["General", "Full English/Chinese UI switching, font/UI zoom, download folder, tray minimize, and translation engine (free built-in option included)."],
+              ["Appearance", "Liquid Glass styling, light/dark theme, perf mode, and banner toggle (applies instantly)."],
               ["Smart & Keep-Alive", "Auto-approve safe actions, protocol acceleration, AI notebook access, keep-alive window cap, and lightweight toggle."],
-              ["Notifications", "4 built-in or custom alert sounds, OS notifications, quota refresh interval, and global hotkey."],
+              ["Notifications", "4 built-in or custom alert sounds, OS notifications, quota refresh interval, and global hotkey (plus Cmd/Ctrl+K command palette)."],
               ["Extensions & Channels", "Desktop only: Chrome/Edge sidebar extension, WeChat iLink, and QQ Bot."],
               ["Network & Diagnostics", "Proxy pool shortcut and sanitized protocol capture export."],
             ],
@@ -311,7 +321,7 @@ npx -y @playwright/mcp@latest`;
             ],
             steps: [
               ["建群：", "电脑端点左侧「多 AI 协同群聊 +」（手机端在「联系人 → 我的群聊 +」）。"],
-              ["挑成员：", "勾选你想拉的 AI 账号，也能顺手加「API/CLI」外部模型。"],
+              ["挑成员：", "勾选你想拉的 AI 账号（Gemini 插件支持网页对话 / Agent 任务双模式独立参群，并可选保持上下文或每轮新开），也能顺手加「API/CLI」外部模型；6+ 成员大群聊已做性能优化。"],
               ["选模式开聊：", "在输入框下方切模式，发消息时用 @成员、@渠道（按剩余额度自动挑号，失败自动换号）或 @全体。"],
             ],
             images: [
@@ -369,7 +379,7 @@ npx -y @playwright/mcp@latest`;
             ],
             steps: [
               ["Create:", "Click + next to Multi-AI Group Chat on desktop (Contacts → My Groups + on mobile)."],
-              ["Add members:", "Pick any logged-in AI accounts or external API/CLI agents."],
+              ["Add members:", "Pick any logged-in AI accounts (Gemini plugin supports both Web Chat and Agent/Task modes with optional persistent threads) or external API/CLI agents; optimized for 6+ member groups."],
               ["Send:", "Choose a mode below the input box and mention @member, @channel (auto-picks highest quota), or @all."],
             ],
             images: [
@@ -426,9 +436,9 @@ npx -y @playwright/mcp@latest`;
             when: "你有机场订阅链接，想最快速地给不同账号分不同节点。",
             steps: [
               ["新建池：", "点顶部（或左侧）的「代理池」→「+ 新建池」。"],
-              ["拉取节点：", "粘上机场订阅（Clash / Base64 或节点链接）点「拉取解析」；可用关键词筛选地区（比如 美国|日本|新加坡）。"],
-              ["测速防冲突：", "点「测速 → 按延迟排序 / 仅留可用」。如果电脑已经开了小火箭/Clash 的 TUN 模式，务必勾选「绕过系统 TUN 直连节点」。"],
-              ["绑定账号：", "右侧勾选要绑定这个池的账号（可顺带「联动默认时区」）；想固定某个号只走单一节点，就去「账号设置 → 池内指定节点」。"],
+              ["拉取节点：", "粘上机场订阅（Clash / Base64 或节点链接）点「拉取解析」，支持订阅私有 DoH 解析与防 FakeIP 探测；可用关键词筛选地区（比如 美国|日本|新加坡）。"],
+              ["测速防冲突：", "点「测速 → 按延迟排序 / 仅留可用」，内置 IP 纯净度与测速链路可视化。如果 Windows/macOS 已开启 Clash / 小火箭 TUN 模式，务必勾选「绕过系统 TUN 直连节点」（Windows 已优化双绑定稳定连通）。"],
+              ["绑定账号：", "右侧勾选要绑定这个池的账号（批量导入账号时支持按代理池均衡分配节点，并可「联动默认时区」）；想固定某个号只走单一节点，就去「账号设置 → 池内指定节点」。"],
             ],
             images: [
               { src: "./assets/desktop-v05-proxy-pool.png", caption: "代理池界面：导入订阅、测速筛节点、右侧批量绑定账号" },
@@ -496,9 +506,9 @@ npx -y @playwright/mcp@latest`;
             when: "You have a Clash/Base64 subscription or node URLs.",
             steps: [
               ["Create pool:", "Open Proxy Pool → + New Pool."],
-              ["Fetch nodes:", "Paste your subscription URL or node links → Fetch. Filter by region keywords if needed."],
-              ["Test & avoid loops:", "Click Speed Test → sort by latency. If a system TUN VPN is already running, enable Bypass System TUN."],
-              ["Bind accounts:", "Check accounts on the right (optionally sync default timezone), or pin a single node inside Account Settings."],
+              ["Fetch nodes:", "Paste your subscription URL or node links → Fetch (supports private DoH and anti-FakeIP probing). Filter by region keywords if needed."],
+              ["Test & avoid loops:", "Click Speed Test → sort by latency with IP purity & probe-chain visualization. If a system TUN VPN is active, enable Bypass System TUN (hardened dual-bind support on Windows)."],
+              ["Bind accounts:", "Check accounts on the right (bulk import can balance nodes across the pool and sync default timezone), or pin a single node inside Account Settings."],
             ],
             images: [
               { src: "./assets/desktop-v05-proxy-pool.png", caption: "Proxy Pool: fetch subscriptions, test latency, and bulk-bind accounts" },
@@ -592,7 +602,7 @@ npx -y @playwright/mcp@latest`;
             when: "电脑已经生成好二维码，准备用手机扫一扫接收。",
             steps: [
               ["扫码合并：", "打开手机端「我的 → 多端加密同步 → 扫码直接同步」，扫电脑二维码，等几秒就合并完了。"],
-              ["日常使用：", "点账号即可在手机隔离容器里聊天、看额度；Android 收到新版提示时可应用内一键校验更新（SHA-256）。"],
+              ["日常使用：", "点账号即可在手机隔离容器里聊天、看额度；云浏览器支持一键切换桌面版（1280px）视图；Android 收到新版提示时可应用内一键校验更新（SHA-256）。"],
             ],
             images: [
               { src: "./assets/guide/mobile-sync-first.png", caption: "手机端扫码同步入口" },
@@ -608,7 +618,8 @@ npx -y @playwright/mcp@latest`;
             subtitle: "想电脑手机实时同步聊天记录、图片文件，甚至远程控电脑就配这个",
             when: "不想每次手动扫码，希望多台设备自动保持一致。",
             steps: [
-              ["自建实时同步（最推荐）：", "有服务器用下面 Docker 一行命令启动；没服务器去官网下载区点「一键部署 CF 同步服务」。然后在「同步 → 云端自动同步 → 自建同步服务」填地址，设一个 ≥ 4 位的加密口令。"],
+              ["自建实时同步（最推荐）：", "有服务器用下面 Docker 一行命令启动；没服务器去官网下载区点「一键部署 CF 同步服务」。支持 R2 预签名直连与 304 增量同步，并实时展示同步进度。"],
+              ["单号强拉 / 查他端状态（新）：", "若跨设备同步后偶发某个号 Cookie 失效，无需整库重传：在同步面板点查「其他在线设备账号状态」，勾选指定账号即可强制拉取或推送该号登录态。"],
               ["WebDAV（接坚果云/NAS/AList）：", "切到 WebDAV 标签填地址和账号，同样设加密口令即可定时同步。"],
               ["配好一台，扫码绑其他：", "点生成 maam-cloud-cfg:// 配置二维码，其他设备扫一下就能免手填绑定。"],
               [".maam 加密备份：", "切到「加密备份文件」设口令导出，重装系统或换电脑时导入恢复即可（可选包含代理池和笔记本）。"],
@@ -660,7 +671,7 @@ npx -y @playwright/mcp@latest`;
             when: "Your desktop QR code is ready to scan.",
             steps: [
               ["Scan:", "Open Me → Encrypted Sync → Scan to Sync on your phone."],
-              ["Use & update:", "Chat inside isolated sessions and check quotas. Android updates in-app with SHA-256 verification."],
+              ["Use & update:", "Chat inside isolated sessions, toggle Desktop (1280px) view in the mobile cloud browser, and check quotas. Android updates in-app with SHA-256 verification."],
             ],
             images: [
               { src: "./assets/guide/mobile-sync-first.png", caption: "Mobile scan entry" },
@@ -676,7 +687,8 @@ npx -y @playwright/mcp@latest`;
             subtitle: "Realtime chat/media sync plus remote Computer Use",
             when: "You want desktop and mobile kept in sync automatically.",
             steps: [
-              ["Self-hosted realtime sync (recommended):", "Run the Docker command below, or deploy to Cloudflare Workers with one click from the Download page. Connect in Sync → Cloud Auto-Sync with a ≥ 4-char passphrase."],
+              ["Self-hosted realtime sync (recommended):", "Run the Docker command below, or deploy to Cloudflare Workers with one click. Uses R2 presigned direct sync, 304 delta negotiation, and a live sync progress bar."],
+              ["Force pull/push per account (new):", "If a single account's cookie expires after syncing, inspect online peer device account statuses and force-pull or push only the selected accounts."],
               ["WebDAV:", "Connect Jianguoyun, Nextcloud, AList, or a NAS with encrypted periodic sync."],
               ["Pair other devices:", "Generate a maam-cloud-cfg:// QR to bind other devices without typing URLs."],
               [".maam snapshot:", "Export/import an encrypted backup file anytime (optionally includes proxy pools & notebooks)."],
@@ -902,6 +914,104 @@ npx -y @playwright/mcp@latest`;
         ],
       },
     },
+    {
+      id: "workspace",
+      num: "07",
+      zh: {
+        shortTitle: "插件·工作台·网关",
+        title: "第七章 · 插件市场、创作工作台与 API 网关",
+        subtitle: "v0.10.x 新增进阶能力（官方版专有）：官方签名插件、无限画布工作流与本地反代网关",
+        overview:
+          "这章汇总了 v0.10.0～v0.10.1 新增的核心扩展功能，包括官方签名插件市场（实验性 Gemini 插件）、无限画布创作工作台、多屏协同以及 OpenAI 兼容本地 API 网关。",
+        skipNote: "如果你使用的是开源社区版（-community）或只需常规聊天，本章可跳过。",
+        tags: ["插件市场", "Gemini 指纹浏览器", "无限画布工作流", "多屏协同", "OpenAI 兼容网关"],
+        sections: [
+          {
+            id: "ws-plugins",
+            num: "7.1",
+            title: "插件市场与实验性 Gemini 插件",
+            subtitle: "官方签名分发 · 协议直连与指纹浏览器双模式自由切换",
+            when: "想安装实验性 Gemini 插件，或通过官方签名插件市场扩展新平台能力。",
+            steps: [
+              ["打开插件市场：", "点击顶部「插件」，浏览官方签名认证插件并一键安装、启用或更新。"],
+              ["启用 Gemini 插件（实验性）：", "安装后可新增 Gemini 账号（建议先用谷歌小号体验）。首次打开若未安装指纹浏览器内核，按提示一键下载。"],
+              ["双模式与独立会话：", "支持「指纹浏览器单页隔离登录 ↔ 协议直连」一键互切，按账号动态加载可选模型；「对话」与「Agent（任务）」自动拆分为独立会话窗口互不串线。"],
+            ],
+            callout: "防掉登录提示：如果不使用代理池、直接走本机梯子，切换节点导致出口 IP 跨区突变会触发 Google __Secure-1PSIDTS 风控。建议在代理池给 Gemini 绑定一个固定且支持 Gemini 的节点（美 / 日 / 新 / 台等）。",
+          },
+          {
+            id: "ws-studio",
+            num: "7.2",
+            title: "创作工作台（无限画布）与多屏协同",
+            subtitle: "可视化节点串联文案、人设、参考素材与视频生成，全界面中英文双语",
+            when: "要做多步图文/视频批量创作，或需要把多个 AI 窗口并排对比结果。",
+            steps: [
+              ["打开创作工作台：", "点顶部「创作工作台」（英文 Creative Studio），从左侧「节点库」拖入节点。"],
+              ["串联工作流：", "支持配置「人设与场景设定」「上传参考素材」「选素材做视频」和「能力池」，一键「运行整条工作流」，并用「整理排版」「适应画布」保持整洁（支持保存/撤销）。"],
+              ["多屏协同工作台：", "点顶部「多屏工作台」，同一屏幕并排挂载多个账号会话并自由拖拽分栏比例，适合并行追问与对比。"],
+            ],
+          },
+          {
+            id: "ws-gateway",
+            num: "7.3",
+            title: "本地 OpenAI 兼容 API 网关",
+            subtitle: "把已登录账号转为标准接口，生图/视频支持多图参考与首尾帧",
+            when: "想让第三方脚本、沉浸式翻译或外部创作工具调用叠号里的账号额度。",
+            steps: [
+              ["启动网关：", "在桌面端开启本地 API 网关并复制 Base URL 与 API Key。"],
+              ["兼容能力：", "支持 OpenAI 兼容对话、生图与视频生成；Muse 等平台已适配「多图参考」与「首尾帧」参数，并支持结合代理池做多号负载均衡与额度切换。"],
+            ],
+          },
+        ],
+      },
+      en: {
+        shortTitle: "Plugins · Studio · API",
+        title: "Chapter 7 · Plugin Market, Creative Studio & API Gateway",
+        subtitle: "v0.10.x Official Edition features: signed plugins, infinite-canvas workflows & local proxy API",
+        overview:
+          "Covers the major v0.10.0–v0.10.1 additions: the signed Plugin Market (experimental Gemini plugin), Creative Studio workflow canvas, Multi-Screen Workspace, and OpenAI-compatible local API gateway.",
+        skipNote: "Using the pure open-source Community build (-community)? Skip this chapter.",
+        tags: ["Plugin Market", "Gemini Fingerprint", "Infinite Canvas", "Multi-Screen", "OpenAI Gateway"],
+        sections: [
+          {
+            id: "ws-plugins",
+            num: "7.1",
+            title: "Plugin Market & Experimental Gemini Plugin",
+            subtitle: "Official signed distribution with protocol & fingerprint browser dual mode",
+            when: "Installing the experimental Gemini plugin or future official plugins.",
+            steps: [
+              ["Open Plugin Market:", "Click Plugins in the top bar to browse, install, enable, or update signed plugins."],
+              ["Experimental Gemini:", "Use a secondary Google account first. On first launch follow the prompt to download the fingerprint browser runtime if missing."],
+              ["Dual mode & split threads:", "Switch freely between isolated fingerprint WebView and direct protocol mode. Available models load dynamically per account, and Chat vs Agent (Task) run in separate threads."],
+            ],
+            callout: "Avoid frequent logouts: changing VPN exit nodes triggers Google __Secure-1PSIDTS checks. Bind Gemini to a fixed, supported region node (US / JP / SG / TW, etc.) in Proxy Pool.",
+          },
+          {
+            id: "ws-studio",
+            num: "7.2",
+            title: "Creative Studio (Infinite Canvas) & Multi-Screen Workspace",
+            subtitle: "Visual node pipelines for copy, assets & video with full English UI",
+            when: "Running multi-step content/video workflows or comparing multiple AI chats side by side.",
+            steps: [
+              ["Infinite Canvas Workflow:", "Open Creative Studio and drag nodes from Node Library — including Character & Scene Setup, Upload References, Create Video from Assets, and Capability Pool."],
+              ["Run & organize:", "Click Run Entire Workflow, Tidy Layout, or Fit to Canvas, with full Save and Undo support."],
+              ["Multi-Screen Workspace:", "Place multiple AI account panes side by side with resizable splitters for parallel comparison."],
+            ],
+          },
+          {
+            id: "ws-gateway",
+            num: "7.3",
+            title: "Local OpenAI-Compatible API Gateway",
+            subtitle: "Expose logged-in accounts with multi-image reference & first/last frame video support",
+            when: "Calling Diehao accounts from third-party clients or automation scripts.",
+            steps: [
+              ["Enable gateway:", "Start the local API gateway on desktop and copy its Base URL and API Key."],
+              ["Supported payloads:", "OpenAI-compatible chat, image, and video endpoints (including Muse multi-image reference and first/last frames) with proxy pool load balancing."],
+            ],
+          },
+        ],
+      },
+    },
   ];
 
   const QUICK_FAQ = {
@@ -914,6 +1024,9 @@ npx -y @playwright/mcp@latest`;
         ["手机扫电脑二维码一直连不上？", "先确认连的是同一个 Wi-Fi，且电脑防火墙没拦；还是不行，就在电脑同步面板勾上「启用官网 / Cloudflare 加密中转通道」重新生成二维码。"],
         ["开了代理池后网页打不开 / 无限转圈？", "多半是电脑本身开着 Clash / 小火箭的 TUN 模式撞车了。去代理池勾上「绕过系统 TUN 直连节点」，再点测速看是不是节点本身失效了。"],
         ["覆盖安装或应用内更新会丢号吗？", "不会。账号配置和登录态都在系统本地目录（v0.8+ 为 SQLite），覆盖升级完整保留。"],
+        ["Windows 开了 Clash/VPN 的 TUN 模式后，代理池节点连不上？", "v0.10.1 已优化 Windows TUN 双绑定绕过与反 FakeIP 探测；请升级到最新版并在代理池勾选「绕过系统 TUN 直连节点」后重新测速。"],
+        ["登录 Gemini 插件后，梯子一换节点就提示登录态失效？", "换节点导致出口 IP/地区突变，会触发 Google 会话风控或地区不可用页。请在代理池为 Gemini 绑定固定且支持 Gemini 的节点（美/日/新/台等），避免频繁切换。"],
+        ["手机端云浏览器页面显示不全或排版挤在一起？", "v0.10.1 已修复移动端云浏览器加载并新增「桌面版（1280px）」切换按钮，点击顶栏切换并刷新即可正常操作。"],
       ],
     },
     en: {
@@ -925,6 +1038,9 @@ npx -y @playwright/mcp@latest`;
         ["Phone cannot connect after scanning desktop QR?", "Make sure both are on the same Wi-Fi, or toggle on the Cloudflare encrypted relay option in the desktop Sync panel."],
         ["Webpages fail to load after enabling Proxy Pool?", "If a system TUN VPN is active, enable Bypass System TUN in the pool and re-run Speed Test."],
         ["Will updating erase my accounts?", "No. In-place updates preserve all local configs, SQLite data, and isolated login sessions."],
+        ["Windows proxy pool fails while TUN VPN is on?", "Upgrade to v0.10.1+ (hardened TUN dual-bind & anti-FakeIP probing), enable Bypass System TUN in the pool, and re-run Speed Test."],
+        ["Gemini plugin logs out after switching VPN nodes?", "IP/region jumps trigger Google session checks or geo-blocks. Bind Gemini to a fixed, supported region node (US/JP/SG/TW) inside Proxy Pool."],
+        ["Mobile cloud browser looks cramped or won't load?", "Upgrade to v0.10.1+ and tap the Desktop (1280px) toggle in the mobile webview header."],
       ],
     },
   };
@@ -941,15 +1057,16 @@ npx -y @playwright/mcp@latest`;
       nav_c4: "同步",
       nav_c5: "大脑",
       nav_c6: "扩展",
+      nav_c7: "进阶",
       nav_faq: "问答",
       nav_download_btn: "下载安装包",
-      doc_kicker: "叠号 v0.9.7 使用手册 · 大白话分步指引",
+      doc_kicker: "叠号 v0.10.1 使用手册 · 大白话分步指引",
       back_home: "← 返回官网首页",
       doc_title: "叠号怎么用？看这一页就够了",
       doc_desc:
         "先看下面「3 分钟快速开始」把第一个号跑起来，其他功能用到再翻。每小节都按「什么时候用 → 照着 1/2/3 步做」写清楚，点击任意截图可放大。",
       toc_title: "目录导航",
-      toc_meta: "6 章 + 速查",
+      toc_meta: "7 章 + 速查",
       when_label: "什么时候用",
       zoom_hint: "点击放大",
       copy: "复制",
@@ -968,15 +1085,16 @@ npx -y @playwright/mcp@latest`;
       nav_c4: "Sync",
       nav_c5: "Brain",
       nav_c6: "Extras",
+      nav_c7: "Studio",
       nav_faq: "FAQ",
       nav_download_btn: "Download",
-      doc_kicker: "Diehao v0.9.7 Handbook · Plain-Language Guide",
+      doc_kicker: "Diehao v0.10.1 Handbook · Plain-Language Guide",
       back_home: "← Back to Home",
       doc_title: "How to Use Diehao — One Simple Page",
       doc_desc:
         "Start with the 3-Minute Quick Start below to get your first account running. Everything else is organized by When to use → Step 1/2/3. Click any screenshot to zoom.",
       toc_title: "Contents",
-      toc_meta: "6 Ch + FAQ",
+      toc_meta: "7 Ch + FAQ",
       when_label: "When to use",
       zoom_hint: "Click to zoom",
       copy: "Copy",
@@ -988,7 +1106,33 @@ npx -y @playwright/mcp@latest`;
 
   const isChineseLocale = (raw) => /^zh(?:[-_]|$)/i.test(String(raw || "").trim());
   let currentLang = "en";
+  let latestVersion = "v0.10.1";
   let tocObserver = null;
+
+  function applyDocKicker() {
+    const el = document.getElementById("doc-kicker");
+    if (!el) return;
+    el.textContent =
+      currentLang === "en"
+        ? `Diehao ${latestVersion} Handbook · Plain-Language Guide`
+        : `叠号 ${latestVersion} 使用手册 · 大白话分步指引`;
+  }
+
+  async function fetchLatestRelease() {
+    try {
+      const res = await fetch("https://api.github.com/repos/ldjx7/multi-agent-account-manager/releases/latest", {
+        headers: { Accept: "application/vnd.github+json" },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && typeof data.tag_name === "string" && data.tag_name.trim()) {
+        latestVersion = data.tag_name.trim();
+        applyDocKicker();
+      }
+    } catch {
+      // keep fallback
+    }
+  }
 
   function safeStorageGet(key) {
     try {
@@ -1461,6 +1605,7 @@ npx -y @playwright/mcp@latest`;
     if (langBtn) langBtn.textContent = currentLang === "en" ? "中文" : "EN";
 
     renderPage();
+    applyDocKicker();
   }
 
   function init() {
@@ -1490,6 +1635,7 @@ npx -y @playwright/mcp@latest`;
     });
 
     applyLanguage(currentLang);
+    fetchLatestRelease();
 
     if (window.location.hash) {
       const target = document.getElementById(window.location.hash.slice(1));

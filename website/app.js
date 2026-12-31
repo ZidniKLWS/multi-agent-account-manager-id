@@ -13,6 +13,11 @@
       zh: "下载 Windows 版",
       en: "Download for Windows",
     },
+    linux: {
+      file: "account-manager-linux-x64.deb",
+      zh: "下载 Linux 版",
+      en: "Download for Linux",
+    },
     android: {
       file: "account-manager-android-universal-release.apk",
       zh: "下载 Android APK",
@@ -134,7 +139,7 @@
       nav_security: "安全",
       nav_download: "下载",
       nav_faq: "社群",
-      hero_badge: "Tauri 2 四端原生 · Apache-2.0 开源",
+      hero_badge: "Tauri 2 五端原生 · Apache-2.0 开源",
       hero_title_1: "多号隔离，群智协同",
       hero_title_2: "一窗掌控。",
       hero_desc:
@@ -142,7 +147,8 @@
       hero_cta_primary: "下载叠号",
       hero_cta_guide: "图文教程",
       hero_cta_source: "查看源码 →",
-      metric_platforms: "macOS · Win · 移动端",
+      metric_platforms_num: "5 端原生",
+      metric_platforms: "桌面三端 · 移动端",
       metric_tools: "本地 / 远程电脑操控",
       metric_crypto: "零知识端到端同步",
       hero_social_group: "QQ / 微信交流群",
@@ -151,14 +157,14 @@
       float_1_desc: "轻量直连 · 可切 WebView",
       float_2_title: "本地 / 远程控电脑",
       services_title: "内置支持与生态",
-      service_ext: "内置大脑 / API / CLI / 自定义站点",
+      service_ext: "插件市场 / 创作工作台 / 本地 API 网关",
       showcase_kicker: "一窗多境 · 实景预览",
       showcase_title: "登录态、额度、群聊与代理，一屏尽览",
       tab_group: "多 AI 群聊编排",
       tab_overview: "账号总览与额度",
       tab_proxy: "四端代理池",
       tab_roles: "Cue 多角色隔离",
-      cap_kicker: "v0.9.7 核心能力矩阵",
+      cap_kicker: "v0.10.1 核心能力矩阵",
       cap_title: "不止是多开切号，更是一套智能体底座",
       b1_badge: "内置大脑 & Computer Use",
       b1_title: "本地与跨设备远程电脑操控",
@@ -174,15 +180,15 @@
         "桌面与 iOS / Android 均内置原生 sing-box，支持 Clash/Base64 订阅、IPv6、绕过系统 TUN、Resin {account}/{session}/{rand} 动态换 IP 与前置线路二级链式代理。",
       b3_chip: "一键换 IP",
       b4_badge: "生态扩展 & 零知识同步",
-      b4_title: "伴侣扩展、外部通道与实时同步",
+      b4_title: "插件市场、创作工作台与实时同步",
       b4_desc:
-        "内置 Chrome / Edge 侧栏伴侣扩展（自动热更新与网页自动化）；支持微信 iLink 扫码与 QQ 机器人随时远程对话；提供局域网扫码、Docker / Cloudflare Workers 一键自建实时同步、WebDAV 与 AI 可读写 Markdown 全局笔记本。",
-      b4_c1: "Chrome / Edge 扩展",
-      b4_c2: "微信 iLink / QQ 机器人",
-      b4_c3: "Docker / CF Workers 同步",
-      b4_c4: "AI 全局笔记本",
+        "新增官方签名插件市场（实验性 Gemini 指纹浏览器/协议双模式）、无限画布创作工作台与多屏协同、本地 OpenAI 兼容 API 网关（支持多图参考与首尾帧）；保留 Chrome/Edge 伴侣扩展、微信 iLink / QQ 机器人、R2 预签名 304 增量实时同步与强拉账号登录态。",
+      b4_c1: "插件市场 & Gemini",
+      b4_c2: "创作工作台 & 多屏",
+      b4_c3: "OpenAI 兼容网关",
+      b4_c4: "多端强拉同步",
       guide_kicker: "功能介绍与图文使用教程",
-      guide_title: "3 分钟上手 + 6 章白话图文教程",
+      guide_title: "3 分钟上手 + 7 章白话图文教程",
       guide_open_page: "打开完整图文教程 →",
       gt_accounts: "账号登录与 Cookie",
       gt_group: "多 AI 群聊与 Cue 角色",
@@ -190,12 +196,14 @@
       gt_sync: "多端同步与移动端",
       gt_brain: "大脑 · 控电脑 · MCP",
       gt_ecosystem: "伴侣扩展 · 通道 · 笔记",
+      gt_workspace: "插件市场 · 创作工作台 · API 网关",
       hub_c1_desc: "系统容器隔离、ChatGPT Dot OAuth / 小豆直连、单双域 Cookie 导入与常规设置。",
       hub_c2_desc: "并行 / 评审 / A2A / 指挥官 4 种编排、@渠道自动切号、多页 PDF 与 Cue 角色绑定。",
       hub_c3_desc: "四端内置 sing-box 订阅池、二级前置中转、Resin 动态换 IP 与 Clash Verge 分流脚本。",
       hub_c4_desc: "局域网扫码直传、CF 加密中转、Docker / CF 自建实时同步、WebDAV 与 .maam 快照。",
       hub_c5_desc: "6 大模型预设、10 项桌面操控工具与急停、手机远程控电脑、双向 MCP 桥接配置。",
       hub_c6_desc: "Chrome / Edge 伴侣扩展配对与热更新、微信 iLink / QQ 机器人、AI 全局笔记本。",
+      hub_c7_desc: "官方签名插件市场与实验性 Gemini 插件（指纹浏览器/协议双模式、动态模型、Agent 独立会话），无限画布工作流、多屏协同与本地 OpenAI 兼容反代网关（多图参考/首尾帧）。",
       sec_kicker: "安全与隐私架构",
       sec_title: "你的账号凭据，始终只留在本地掌控",
       sec_1_t: "系统原生容器隔离",
@@ -219,6 +227,9 @@
       dl_macos_btn: "下载 DMG",
       dl_win_req: "Windows 10 / 11 · x64 安装程序",
       dl_win_btn: "下载安装包",
+      dl_linux_req: "Ubuntu / Debian x64 · 通用 AppImage",
+      dl_linux_btn: "下载 DEB",
+      dl_linux_appimage_btn: "下载 AppImage",
       dl_android_req: "Android 7.0+ · 通用 ABI（内置 sing-box）",
       dl_android_btn: "下载 APK",
       dl_ios_req: "iOS 17+ · 未签名 IPA（需自签，内置 sing-box）",
@@ -229,9 +240,9 @@
       dl_cf_btn: "一键部署 CF 同步服务",
       tip_mac_q: "macOS 提示「已损坏」或「无法验证开发者」怎么办？",
       tip_mac_a: "请先将「叠号.app」拖入 /Applications 文件夹。因未购买 Apple 付费公证证书，移除隔离属性即可正常打开：",
-      tip_win_q: "Windows SmartScreen 拦截或 iOS 自签说明",
+      tip_win_q: "Windows / Linux / iOS 安装说明",
       tip_win_a:
-        "Windows 首次安装弹出 SmartScreen 时点击「更多信息 → 仍要运行」（需 WebView2 运行时，Win11 自带）；iOS 可用 Sideloadly / SideStore / AltStore 自签并在「设置 → 通用 → VPN 与设备管理」信任证书。",
+        "Windows 弹出 SmartScreen 时点击「更多信息 → 仍要运行」（需 WebView2，Win11 自带）；Linux 可用 sudo apt install ./account-manager-linux-x64.deb 或 chmod +x *.AppImage 运行；iOS 可用 Sideloadly / SideStore / AltStore 自签并信任证书。",
       copy: "复制",
       copied: "已复制",
       faq_kicker: "常见问题与社群",
@@ -282,7 +293,8 @@
       hero_cta_primary: "Download Diehao",
       hero_cta_guide: "Visual Guide",
       hero_cta_source: "Source Code →",
-      metric_platforms: "macOS · Win · Mobile",
+      metric_platforms_num: "5 Platforms",
+      metric_platforms: "Desktop & Mobile",
       metric_tools: "Local / Remote Control",
       metric_crypto: "Zero-Knowledge Sync",
       hero_social_group: "QQ / WeChat Groups",
@@ -291,14 +303,14 @@
       float_1_desc: "Lightweight · Switchable WebView",
       float_2_title: "Local & Remote Control",
       services_title: "Built-In Providers",
-      service_ext: "Built-in Brain / API / CLI / Custom Sites",
+      service_ext: "Plugin Market / Creative Studio / Local API Gateway",
       showcase_kicker: "Live Interface Preview",
       showcase_title: "Sessions, quotas, group chats & proxies in one screen",
       tab_group: "Group Orchestration",
       tab_overview: "Accounts & Quotas",
       tab_proxy: "Proxy Pool",
       tab_roles: "Cue Multi-Roles",
-      cap_kicker: "v0.9.7 Capabilities",
+      cap_kicker: "v0.10.1 Capabilities",
       cap_title: "More than an account switcher — an agent workbench",
       b1_badge: "Built-in Brain & Computer Use",
       b1_title: "Local & Cross-Device Computer Control",
@@ -314,15 +326,15 @@
         "Native sing-box built into macOS, Windows, iOS, and Android. Supports Clash/Base64 subscriptions, IPv6, bypass-TUN, Resin dynamic IP rotation, and global pre-proxy chaining.",
       b3_chip: "1-Click Rotate IP",
       b4_badge: "Companion & Zero-Knowledge Sync",
-      b4_title: "Browser Extension, IM Channels & Realtime Sync",
+      b4_title: "Plugin Market, Creative Studio & Realtime Sync",
       b4_desc:
-        "Chrome/Edge sidebar companion with hot-update & page automation, WeChat iLink & QQ Bot remote messaging, LAN QR, Docker / Cloudflare Workers self-hosted sync, WebDAV, and AI Markdown notebook.",
-      b4_c1: "Chrome / Edge Extension",
-      b4_c2: "WeChat iLink & QQ Bot",
-      b4_c3: "Docker / CF Workers Sync",
-      b4_c4: "AI Global Notebook",
+        "Signed plugin market with experimental Gemini (fingerprint browser & protocol dual mode), infinite-canvas Creative Studio & Multi-Screen Workspace, local OpenAI-compatible API gateway (multi-image ref & first/last frame), plus Chrome/Edge companion, WeChat/QQ bots, R2 304 delta sync & forced account pull.",
+      b4_c1: "Plugins & Gemini",
+      b4_c2: "Studio & Multi-Screen",
+      b4_c3: "OpenAI API Gateway",
+      b4_c4: "Force Account Sync",
       guide_kicker: "Features & Illustrated Guide",
-      guide_title: "3-Min Quick Start + 6 Visual Chapters",
+      guide_title: "3-Min Quick Start + 7 Visual Chapters",
       guide_open_page: "Open Full Illustrated Guide →",
       gt_accounts: "Accounts & Cookies",
       gt_group: "Group Chat & Cue Roles",
@@ -330,12 +342,14 @@
       gt_sync: "Multi-Device & Mobile",
       gt_brain: "Brain · Control · MCP",
       gt_ecosystem: "Extension · IM · Notebook",
+      gt_workspace: "Plugin Market · Studio · API Gateway",
       hub_c1_desc: "Native isolation, ChatGPT Dot OAuth / Xiaodou direct protocol, Cookie import & settings.",
       hub_c2_desc: "4 orchestration modes, @channel auto-failover, inline PDF previews & Cue role binding.",
       hub_c3_desc: "Embedded sing-box across 4 OSes, 2-hop pre-proxy, Resin IP rotation & Clash Verge script.",
       hub_c4_desc: "LAN QR transfer, encrypted relay, Docker / CF Workers realtime sync, WebDAV & .maam.",
       hub_c5_desc: "6 LLM presets, 10 desktop tools + kill switch, E2EE remote control & bidirectional MCP.",
       hub_c6_desc: "Chrome/Edge sidebar companion with hot-updates, WeChat/QQ channels & AI Markdown notebook.",
+      hub_c7_desc: "Signed plugin market & experimental Gemini plugin (fingerprint browser/protocol dual mode, dynamic models, isolated Agent threads), infinite-canvas Creative Studio, Multi-Screen Workspace & OpenAI-compatible API gateway.",
       sec_kicker: "Security & Privacy",
       sec_title: "Your credentials stay strictly under local control",
       sec_1_t: "OS-Native Isolation",
@@ -359,6 +373,9 @@
       dl_macos_btn: "Download DMG",
       dl_win_req: "Windows 10 / 11 · x64 Installer",
       dl_win_btn: "Download Setup",
+      dl_linux_req: "Ubuntu / Debian x64 · AppImage",
+      dl_linux_btn: "Download DEB",
+      dl_linux_appimage_btn: "Download AppImage",
       dl_android_req: "Android 7.0+ · Universal APK (sing-box inside)",
       dl_android_btn: "Download APK",
       dl_ios_req: "iOS 17+ · Unsigned IPA (sideload, sing-box inside)",
@@ -369,9 +386,9 @@
       dl_cf_btn: "Deploy CF Sync Worker",
       tip_mac_q: "macOS says the app is damaged or unverified?",
       tip_mac_a: "Move Diehao.app into /Applications first, then clear the quarantine attribute since builds are not Apple-notarized:",
-      tip_win_q: "Windows SmartScreen or iOS sideloading notes",
+      tip_win_q: "Windows / Linux / iOS install notes",
       tip_win_a:
-        "On Windows SmartScreen click More info → Run anyway (WebView2 runtime required, built into Win11). On iOS sideload via Sideloadly / SideStore / AltStore and trust the profile in Settings.",
+        "On Windows SmartScreen click More info → Run anyway (WebView2 required, built into Win11). On Linux run sudo apt install ./account-manager-linux-x64.deb or chmod +x *.AppImage. On iOS sideload via Sideloadly / SideStore / AltStore and trust the profile in Settings.",
       copy: "Copy",
       copied: "Copied",
       faq_kicker: "FAQ & Community",
@@ -420,7 +437,7 @@
       en: "QQ Group 3 (1138663613)",
     },
     wechat2: {
-      src: "./assets/community-wechat-qr-2.jpg",
+      src: "./assets/community-wechat-qr-2.jpg?v=20261231",
       zh: "微信交流 4群（扫码入群）",
       en: "WeChat Group 4 (Scan to join)",
     },
@@ -445,6 +462,7 @@
     }
     if (/Win/i.test(platform) || /Windows/i.test(ua)) return "windows";
     if (/Mac/i.test(platform) || /Mac OS/i.test(ua)) return "macos";
+    if (/Linux|X11/i.test(`${platform} ${ua}`)) return "linux";
     return null;
   }
 
@@ -530,6 +548,37 @@
     positionShowcaseSlider();
   }
 
+  let latestOfficialTag = "v0.10.1";
+  let latestCommunityTag = "v0.10.1-community";
+  let latestOfficialAssets = new Map();
+
+  function formatAssetSize(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return "";
+    if (bytes >= 1024 * 1024) return `${Math.round(bytes / (1024 * 1024))} MB`;
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+
+  function applyReleaseText() {
+    const pill = document.getElementById("release-version");
+    if (pill) pill.textContent = latestOfficialTag;
+    const dlBadge = document.getElementById("dl-release-badge");
+    if (dlBadge) dlBadge.textContent = latestOfficialTag;
+    const capKicker = document.getElementById("cap-kicker");
+    if (capKicker) {
+      capKicker.textContent =
+        currentLang === "en"
+          ? `${latestOfficialTag} Capabilities`
+          : `${latestOfficialTag} 核心能力矩阵`;
+    }
+    const commLink = document.getElementById("dl-community-link");
+    if (commLink) {
+      commLink.textContent =
+        currentLang === "en"
+          ? `Community ${latestCommunityTag}`
+          : `社区版 ${latestCommunityTag}`;
+    }
+  }
+
   function updateOsRecommendation() {
     const heroBtn = document.getElementById("hero-download-btn");
     const heroLabel = document.getElementById("hero-download-label");
@@ -539,7 +588,11 @@
 
     if (detectedOs && OS_DOWNLOADS[detectedOs] && heroBtn && heroLabel) {
       const target = OS_DOWNLOADS[detectedOs];
-      heroBtn.setAttribute("href", `${RELEASE_BASE}${target.file}`);
+      const asset = latestOfficialAssets.get(target.file);
+      heroBtn.setAttribute(
+        "href",
+        (asset && asset.browser_download_url) || `${RELEASE_BASE}${target.file}`
+      );
       heroLabel.textContent = target[currentLang];
     } else if (heroBtn && heroLabel) {
       heroBtn.setAttribute("href", "#download");
@@ -592,23 +645,91 @@
     if (langBtn) langBtn.textContent = currentLang === "en" ? "中文" : "EN";
 
     updateOsRecommendation();
+    applyReleaseText();
     renderShowcase(activeTab, false);
     syncQrDrawer();
   }
 
+  function applyOfficialRelease(release) {
+    if (!release || typeof release.tag_name !== "string" || !release.tag_name.trim()) return;
+    latestOfficialTag = release.tag_name.trim();
+    latestOfficialAssets = new Map();
+    if (Array.isArray(release.assets)) {
+      release.assets.forEach((a) => {
+        if (a && typeof a.name === "string" && typeof a.browser_download_url === "string") {
+          latestOfficialAssets.set(a.name, a);
+        }
+      });
+    }
+    document.querySelectorAll("[data-asset]").forEach((el) => {
+      const fname = el.getAttribute("data-asset");
+      const asset = fname ? latestOfficialAssets.get(fname) : null;
+      if (asset && asset.browser_download_url) {
+        el.setAttribute("href", asset.browser_download_url);
+      }
+    });
+    document.querySelectorAll("[data-asset-meta]").forEach((el) => {
+      const fname = el.getAttribute("data-asset-meta");
+      const asset = fname ? latestOfficialAssets.get(fname) : null;
+      const sizeStr = asset ? formatAssetSize(asset.size) : "";
+      el.textContent = sizeStr ? `${latestOfficialTag} · ${sizeStr}` : latestOfficialTag;
+    });
+    const shaLink = document.getElementById("dl-sha256-link");
+    const shaAsset = latestOfficialAssets.get("SHA256SUMS.txt");
+    if (shaLink && shaAsset && shaAsset.browser_download_url) {
+      shaLink.setAttribute("href", shaAsset.browser_download_url);
+    }
+    applyReleaseText();
+    updateOsRecommendation();
+  }
+
   async function fetchLatestRelease() {
+    try {
+      const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=10`, {
+        headers: { Accept: "application/vnd.github+json" },
+      });
+      if (res.ok) {
+        const list = await res.json();
+        if (Array.isArray(list)) {
+          const official = list.find(
+            (r) =>
+              r &&
+              !r.draft &&
+              !r.prerelease &&
+              typeof r.tag_name === "string" &&
+              !r.tag_name.endsWith("-community")
+          );
+          const community = list.find(
+            (r) =>
+              r &&
+              !r.draft &&
+              typeof r.tag_name === "string" &&
+              r.tag_name.endsWith("-community")
+          );
+          if (official) applyOfficialRelease(official);
+          if (community && community.html_url) {
+            latestCommunityTag = community.tag_name.trim();
+            const commLink = document.getElementById("dl-community-link");
+            if (commLink) {
+              commLink.setAttribute("href", community.html_url);
+              applyReleaseText();
+            }
+          }
+          if (official) return;
+        }
+      }
+    } catch {
+      // fall through to /releases/latest
+    }
     try {
       const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
         headers: { Accept: "application/vnd.github+json" },
       });
       if (!res.ok) return;
       const data = await res.json();
-      if (data && typeof data.tag_name === "string" && data.tag_name.trim()) {
-        const pill = document.getElementById("release-version");
-        if (pill) pill.textContent = data.tag_name.trim();
-      }
+      applyOfficialRelease(data);
     } catch {
-      // keep fallback version
+      // keep static fallback
     }
   }
 

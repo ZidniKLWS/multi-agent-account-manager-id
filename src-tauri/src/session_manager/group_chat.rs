@@ -3746,7 +3746,6 @@ impl SessionManager {
     Ok((webview, view_id))
   }
 
-  #[cfg(desktop)]
   pub(super) fn normalize_url_for_thread(url: &Url) -> String {
     let scheme = url.scheme().to_ascii_lowercase();
     let host = url.host_str().unwrap_or("").to_ascii_lowercase();
